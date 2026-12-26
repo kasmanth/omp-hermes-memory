@@ -30,13 +30,46 @@ Then, inside Oh My Pi:
 
 Ask the agent to remember something, start a new session and ask for it back. Requires OMP 19.8.14 or newer. The upstream [documentation](https://chandra447.github.io/pi-hermes-memory/) applies with OMP's paths and `omp` CLI substituted for Pi's.
 
+## OMP fork additions
+
+This fork keeps a few OMP-specific behaviors on top of upstream:
+
+- **`memory_list` tool** — exact live Markdown entries with `target` filter (`all`, `memory`, `user`, `project`, `failure`).
+- **Scope guard** — high-confidence project-specific content is rejected from global `USER.md` / `MEMORY.md` and redirected to `target="project"`.
+- **`skillToolEnabled` toggle** — set it to `false` to hide the `skill_manage` tool.
+- **S3-compatible storage** — optional remote object storage with local-cache mirroring and sidecar sync.
+
+## Configuration
+
+Default config file: `~/.omp/agent/omp-hermes-memory/omp-hermes-memory.json`. The legacy path `~/.omp/agent/hermes-memory-config.json` is still read.
+
+Storage defaults to local Markdown files. For S3-compatible storage, configure:
+
+```json
+{
+  "storage": {
+    "backend": "s3",
+    "s3": {
+      "endpoint": "https://s3.example.com",
+      "access_key": "...",
+      "secret_key": "...",
+      "bucket": "my-bucket",
+      "path": "omp-hermes-memory",
+      "region": "us-east-1",
+      "forcePathStyle": true,
+      "local_cache": true
+    }
+  }
+}
+```
+
 ## What you get
 
 | | |
 |---|---|
 | 🧠 **Memory** | Global, per-project and user-profile facts in plain Markdown you can edit. [Guide](https://chandra447.github.io/pi-hermes-memory/memory/) |
 | 🔍 **Session search** | Full-text search across every past conversation. [Guide](https://chandra447.github.io/pi-hermes-memory/sessions/) |
-| 📚 **Skills** | Reusable procedures stored as Pi-native `SKILL.md` files. [Guide](https://chandra447.github.io/pi-hermes-memory/skills/) |
+| 📚 **Skills** | Reusable procedures stored as OMP-native `SKILL.md` files. [Guide](https://chandra447.github.io/pi-hermes-memory/skills/) |
 | ⚡ **Background learning** | Periodic review, correction detection and consolidation of oversized stores. [Guide](https://chandra447.github.io/pi-hermes-memory/learning/) |
 | 🛡️ **Content scanning** | Secrets and prompt-injection patterns are blocked before anything is stored. [Storage and privacy](https://chandra447.github.io/pi-hermes-memory/storage/) |
 | 💾 **Local storage** | Everything lives under `~/.omp/agent/`. Nothing is sent anywhere except the model calls OMP already makes. Optional S3-compatible storage is available. |
@@ -59,7 +92,7 @@ Measured results and how to reproduce them: [Performance and reliability](https:
 Behavior is specified with [OpenSpec](https://openspec.dev/) under `openspec/specs/`. Start with the [contributor guide](https://chandra447.github.io/pi-hermes-memory/contributing/).
 
 ```bash
-git clone https://github.com/chandra447/pi-hermes-memory.git && cd pi-hermes-memory
+git clone https://github.com/kasmanth/omp-hermes-memory.git && cd omp-hermes-memory
 npm install
 npm run check && npm test       # or, with mise: mise run check && mise run test
 ```
