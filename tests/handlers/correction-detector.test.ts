@@ -288,7 +288,7 @@ describe("setupCorrectionDetector handler", () => {
     const expected = resolveWatchedChildPiInvocation(underlying, Number(args[1]), args[2]);
     assert.strictEqual(cmd, expected.command);
     assert.deepStrictEqual(args, expected.args);
-    return underlying.command === "pi" ? underlying.args : underlying.args.slice(1);
+    return underlying.command === "pi" || underlying.command === "omp" ? underlying.args : underlying.args.slice(1);
   }
 
   const mockStore = {

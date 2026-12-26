@@ -171,7 +171,7 @@ function logicalChildArgs(call: { args: any[] }): string[] {
   const expected = resolveWatchedChildPiInvocation(underlying, Number(args[1]), args[2]);
   assert.equal(cmd, expected.command);
   assert.deepEqual(args, expected.args);
-  return underlying.command === "pi" ? underlying.args : underlying.args.slice(1);
+  return underlying.command === "pi" || underlying.command === "omp" ? underlying.args : underlying.args.slice(1);
 }
 
 function flushMessage(call: { args: any[] }): string {

@@ -88,9 +88,10 @@ describe("session project memory rebinding", () => {
       await sessionStart({}, sessionCtx);
       await resourcesDiscover({ cwd: targetDir, reason: "startup" }, sessionCtx);
 
-      const result = await beforeAgentStart({ systemPrompt: "base" }, sessionCtx) as { systemPrompt: string };
-      assert.match(result.systemPrompt, /active-session memory/);
-      assert.doesNotMatch(result.systemPrompt, /launch-directory memory/);
+      const result = await beforeAgentStart({ systemPrompt: "base" }, sessionCtx) as { systemPrompt: string[] };
+      const resultText = result.systemPrompt.join("\n");
+      assert.match(resultText, /active-session memory/);
+      assert.doesNotMatch(resultText, /launch-directory memory/);
 
       const writeResult = await mockPi.tools.memory_add.execute(
         "tc-session-cwd",

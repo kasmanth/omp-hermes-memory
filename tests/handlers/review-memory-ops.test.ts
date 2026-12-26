@@ -51,7 +51,6 @@ describe("buildDirectReviewCompletionOptions", () => {
 
     assert.strictEqual(options.apiKey, "sk-test");
     assert.deepStrictEqual(options.headers, { "X-Test": "1" });
-    assert.deepStrictEqual(options.env, { CUSTOM_BASE_URL: "https://proxy.example" });
     assert.strictEqual(options.reasoning, "minimal");
     assert.strictEqual(options.signal, signal);
   });

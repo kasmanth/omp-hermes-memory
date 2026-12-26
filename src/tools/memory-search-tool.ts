@@ -1,6 +1,5 @@
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Type } from "typebox";
-import { StringEnum } from "@earendil-works/pi-ai";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
+import { Type } from "@oh-my-pi/omptype/typebox";
 import { DatabaseManager } from '../store/db.ts';
 import { searchMemories, getMemoryStats, recordSearchHits } from '../store/sqlite-memory-store.ts';
 import type { MemoryCategory } from '../types.ts';
@@ -43,18 +42,12 @@ Use cases:
 target="project" returns only project-attributed memory entries (the ones labeled [target=project]); combine with project to search a named project.
 
 Returns matching memory entries with their mutation target, scope, and dates. The displayed target is the value required by memory_replace and memory_remove.`,
-    promptSnippet: 'Search extended memory store (unlimited capacity)',
-    promptGuidelines: [
-      'Use memory_search when you need context beyond what is in the system prompt.',
-      'Use memory_search to find project-specific memories or user preferences.',
-      'Use memory_search with category filter to find specific types of memories (failure, correction, insight, etc.).',
-    ],
     renderResult: createSharedToolResultRenderer(searchResultView),
     parameters: Type.Object({
       query: Type.String({ description: 'Search query. Use natural language or specific terms.' }),
       project: Type.Optional(Type.String({ description: 'Filter by project name. Pass null for global memories only.' })),
-      target: Type.Optional(StringEnum(['memory', 'user', 'failure', 'project'] as const, { description: 'Filter by target type: memory, user, failure, or project-attributed memories.' })),
-      category: Type.Optional(StringEnum(['failure', 'correction', 'insight', 'preference', 'convention', 'tool-quirk'] as const, { description: 'Filter by memory category.' })),
+      target: Type.Optional(Type.Union([Type.Literal('memory'), Type.Literal('user'), Type.Literal('failure'), Type.Literal('project')], { description: 'Filter by target type: memory, user, failure, or project-attributed memories.' })),
+      category: Type.Optional(Type.Union([Type.Literal('failure'), Type.Literal('correction'), Type.Literal('insight'), Type.Literal('preference'), Type.Literal('convention'), Type.Literal('tool-quirk')], { description: 'Filter by memory category.' })),
       limit: Type.Optional(Type.Number({ description: 'Maximum results to return (default: 10, max: 20).' })),
     }),
     execute: async (_id: string, args: { query: string; project?: string; target?: 'memory' | 'user' | 'failure' | 'project'; category?: string; limit?: number }) => {

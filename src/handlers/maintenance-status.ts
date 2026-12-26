@@ -13,7 +13,7 @@
  */
 
 import * as Effect from "effect/Effect";
-import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import type { MaintenanceProgress } from "../maintenance.ts";
 import { makeTaskOwner, type TaskOwner } from "../effect/boundary.ts";
 import { withTimeSeams, type TimeSeams } from "../effect/clock.ts";

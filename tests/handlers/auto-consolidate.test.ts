@@ -88,7 +88,7 @@ function logicalChildArgs(call: any[]): string[] {
   const underlying = { command: args[3], args: args.slice(4) };
   const expected = resolveWatchedChildPiInvocation(underlying, Number(args[1]), args[2]);
   assert.deepStrictEqual({ command: cmd, args }, expected);
-  return underlying.command === "pi" ? underlying.args : underlying.args.slice(1);
+  return underlying.command === "pi" || underlying.command === "omp" ? underlying.args : underlying.args.slice(1);
 }
 
 function childPrompt(call: any[]): string {

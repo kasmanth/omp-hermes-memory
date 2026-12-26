@@ -1,5 +1,4 @@
-import * as piCodingAgent from "@earendil-works/pi-coding-agent";
-import type { ToolRenderResultOptions } from "@earendil-works/pi-coding-agent";
+import type { ExtensionTheme, ToolRenderResultOptions } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import stripAnsi from "strip-ansi";
 import {
   sliceByColumn,
@@ -71,13 +70,6 @@ export function normalizeSharedOutputView(input: unknown): SharedOutputView {
 }
 
 function expandHint(theme: SharedOutputTheme | undefined, description: string): string {
-  if (typeof piCodingAgent.keyHint === "function") {
-    try {
-      return piCodingAgent.keyHint("app.tools.expand", description);
-    } catch {
-      // Fall through when the host theme or keybindings are unavailable.
-    }
-  }
   const key = "ctrl+o";
   if (typeof theme?.fg === "function") {
     return `${theme.fg("dim", key)}${theme.fg("muted", ` ${description}`)}`;
@@ -173,8 +165,8 @@ export function createSharedToolResultRenderer(
   return (
     result: unknown,
     options: ToolRenderResultOptions,
-    theme: SharedOutputTheme,
-    context?: { isError?: boolean },
+    theme: ExtensionTheme,
+    context?: unknown,
   ): RowsView => {
     const adapted = adapt(result);
     const displayView = {
@@ -182,10 +174,17 @@ export function createSharedToolResultRenderer(
       summary: sanitizeDisplayText(adapted.summary),
       expandedText: sanitizeDisplayText(adapted.expandedText),
     };
-    const view = context?.isError ? { ...displayView, status: "failure" as const } : displayView;
+    const contextError = context !== null && typeof context === "object" && "isError" in context
+      ? context.isError === true
+      : false;
+    const resultError = result !== null && typeof result === "object" && "isError" in result
+      ? result.isError === true
+      : false;
+    const isError = contextError || resultError;
+    const view = isError ? { ...displayView, status: "failure" as const } : displayView;
     const background: ToolCardBackground = options.isPartial
       ? "toolPendingBg"
-      : context?.isError
+      : isError
         ? "toolErrorBg"
         : "toolSuccessBg";
     return renderView(view, options, theme, background);

@@ -28,7 +28,7 @@ describe("registerSessionSearchTool", () => {
 
     registerSessionSearchTool(mockPi, {} as any);
 
-    const schema = JSON.stringify(captured.parameters);
+    const schema = JSON.stringify(captured.parameters.toJsonSchema());
     assert.strictEqual(captured.name, "session_search");
     assert.match(schema, /query/);
     assert.doesNotMatch(schema, /markdown/);
@@ -238,7 +238,7 @@ describe("registerSessionSearchTool", () => {
       });
       registerSessionSearchTool(mockPi, dbManager);
 
-      assert.match(JSON.stringify(captured.parameters), /snippetChars/);
+      assert.match(JSON.stringify(captured.parameters.toJsonSchema()), /snippetChars/);
       const result = await captured.execute("tc-bounded-override", {
         query: "needle",
         snippetChars: 2_000,
@@ -347,7 +347,7 @@ describe("registerSessionSearchTool", () => {
 
     registerSessionSearchTool(mockPi, {} as any, { variant: "anchors" }, { sessionsDir });
 
-    const schema = JSON.stringify(captured.parameters);
+    const schema = JSON.stringify(captured.parameters.toJsonSchema());
     assert.strictEqual(captured.name, "session_search");
     assert.match(schema, /markdown/);
     assert.doesNotMatch(schema, /query/);
@@ -357,7 +357,6 @@ describe("registerSessionSearchTool", () => {
     assert.match(captured.description, /Output is plain text: count, optional message/);
     assert.match(captured.description, /path:startLine-endLine with a short reason/);
     assert.match(captured.description, /Example:\nfrom: 2026-05-14/);
-    assert.match(captured.promptGuidelines.join("\n"), /Use all for required terms/);
 
     const empty = await captured.execute("tc-1", { markdown: "" });
     assert.strictEqual(empty.details.success, false);

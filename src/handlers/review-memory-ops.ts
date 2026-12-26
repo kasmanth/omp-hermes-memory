@@ -5,11 +5,12 @@
 import * as Clock from "effect/Clock";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
-import type { Api, AssistantMessage, Context, Model } from "@earendil-works/pi-ai";
-import { completeSimple, type Message, type SimpleStreamOptions } from "@earendil-works/pi-ai/compat";
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { Api, AssistantMessage, Context, Model, Message, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
+import { completeSimple } from "./llm-completion.ts";
+import type { ExtensionContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { runAbortable } from "../effect/boundary.ts";
 import { MemoryStore } from "../store/memory-store.ts";
+import { checkScopeViolation } from "../store/scope-guard.ts";
 import type { DatabaseManager } from "../store/db.ts";
 import type { MemoryCategory, MemoryConfig, MemoryResult, ThinkingLevel } from "../types.ts";
 import { DEFAULT_REVIEW_COMPLETION_TIMEOUT_MS } from "../constants.ts";
@@ -206,11 +207,10 @@ export function buildDirectReviewCompletionOptions(
   const options: SimpleStreamOptions = {
     apiKey: auth.apiKey,
     headers: directRequestHeaders(model, auth.headers, sessionId),
-    env: auth.env,
     signal,
   };
   if (model.reasoning && thinking && thinking !== "off") {
-    options.reasoning = thinking;
+    options.reasoning = thinking as SimpleStreamOptions["reasoning"];
   }
   return options;
 }
@@ -585,6 +585,16 @@ export async function applyReviewOperations(
       failureReason: operation.failure_reason,
       project: target === "failure" ? projectName ?? undefined : undefined,
     }));
+    const scopeViolation = target !== "project" && target !== "failure"
+      ? operations.find((operation) => operation.content && checkScopeViolation(operation.content).violated)
+      : undefined;
+    if (scopeViolation) {
+      return {
+        appliedCount: 0,
+        skippedCount: operations.length,
+        error: `scope-guard: entry looks project-specific, skipped writing to ${target}`,
+      };
+    }
     const result = await activeStore.applyMutationPlan(memoryTarget, mutationOperations, {
       requireShrink: true,
       signal: options.signal,
@@ -623,6 +633,10 @@ export async function applyReviewOperations(
     switch (op.action) {
       case "add": {
         if (!op.content?.trim()) {
+          skippedCount++;
+          continue;
+        }
+        if (rawTarget !== "project" && rawTarget !== "failure" && checkScopeViolation(op.content).violated) {
           skippedCount++;
           continue;
         }
@@ -863,7 +877,7 @@ const runDirectMemoryCompletionEffect = Effect.fn("reviewMemoryOps.runDirectMemo
       timestamp,
     };
 
-    const request = { systemPrompt: options.systemPrompt, messages: [userMessage] };
+    const request: Context = { systemPrompt: [options.systemPrompt], messages: [userMessage] };
 
     const completeOnce = (attemptAuth: DirectReviewAuth) =>
       Effect.callback<AssistantMessage, DirectCompletionError>((resume, fiberSignal) => {

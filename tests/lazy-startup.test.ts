@@ -15,7 +15,7 @@ process.env.PI_CODING_AGENT_DIR = root;
 const { default: registerExtension } = await import("../src/index.js");
 const { MemoryStore } = await import("../src/store/memory-store.js");
 const { DatabaseManager } = await import("../src/store/db.js");
-const globalDir = path.join(root, "pi-hermes-memory");
+const globalDir = path.join(root, "omp-hermes-memory");
 const cwd = path.join(root, "workspace");
 const projectDir = path.join(root, "projects-memory", "workspace");
 let handlers: Record<string, Array<(event: any, ctx: any) => any>>;
@@ -102,8 +102,9 @@ describe("lazy startup lifecycle", () => {
     assert.equal(tools.skill_manage, undefined);
     assert.ok(tools.memory_search);
     const prompt = await emit("before_agent_start", { systemPrompt: "base" });
-    assert.match(prompt.systemPrompt, /memory-policy/);
-    assert.doesNotMatch(prompt.systemPrompt, /skill/i);
+    const promptText = prompt.systemPrompt.join("\n");
+    assert.match(promptText, /memory-policy/);
+    assert.doesNotMatch(promptText, /skill/i);
     assert.equal(existsSync(path.join(globalDir, "skills")), false);
     assert.equal(existsSync(path.join(projectDir, "skills")), false);
   });
@@ -116,9 +117,10 @@ describe("lazy startup lifecycle", () => {
     const resources = await emit("resources_discover", { cwd, reason: "startup" });
     assert.deepEqual(resources.skillPaths, [path.join(globalDir, "skills"), path.join(projectDir, "skills")]);
     const prompt = await emit("before_agent_start", { systemPrompt: "base" });
-    assert.match(prompt.systemPrompt, /Always ask before deployment/);
-    assert.match(prompt.systemPrompt, /memory-policy/);
-    assert.doesNotMatch(prompt.systemPrompt, /durable global fact/);
+    const promptText = prompt.systemPrompt.join("\n");
+    assert.match(promptText, /Always ask before deployment/);
+    assert.match(promptText, /memory-policy/);
+    assert.doesNotMatch(promptText, /durable global fact/);
     await emit("message_end", { message: { role: "user", content: "hello" } });
     await emit("turn_end", { message: { role: "assistant", content: [] } });
     await commands["memory-preview-context"].handler("", ctx);
@@ -327,10 +329,10 @@ describe("lazy startup lifecycle", () => {
       assert.equal(existsSync(path.join(globalDir, "sessions.db")), true);
       if (overrides.memoryMode === "legacy-inject") {
         const before = await emit("before_agent_start", { systemPrompt: "base" });
-        assert.match(before.systemPrompt, /durable global fact/);
+        assert.match(before.systemPrompt.join("\n"), /durable global fact/);
         await tools.memory_add.execute("id", { target: "memory", content: "late addition" }, undefined, undefined, ctx);
         const after = await emit("before_agent_start", { systemPrompt: "base" });
-        assert.equal(after.systemPrompt, before.systemPrompt);
+        assert.deepStrictEqual(after.systemPrompt, before.systemPrompt);
       }
     });
   }
@@ -357,9 +359,9 @@ describe("lazy startup lifecycle", () => {
     assert.equal(resources.skillPaths.length, 2);
     assert.equal(getDb.mock.callCount(), 0);
     const prompt = await emit("before_agent_start", { systemPrompt: "base" });
-    assert.match(prompt.systemPrompt, /Always ask before deployment/);
+    assert.match(prompt.systemPrompt.join("\n"), /Always ask before deployment/);
     await assert.rejects(search(), /database unavailable/);
     const afterFailure = await emit("before_agent_start", { systemPrompt: "base" });
-    assert.match(afterFailure.systemPrompt, /Always ask before deployment/);
+    assert.match(afterFailure.systemPrompt.join("\n"), /Always ask before deployment/);
   });
 });

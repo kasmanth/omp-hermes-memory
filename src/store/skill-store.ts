@@ -28,7 +28,7 @@ import {
   tokenizeForSimilarity,
 } from "./skill-utils.ts";
 import type { SkillDocument, SkillIndex, SkillResult, SkillScope } from "../types.ts";
-import { AGENT_ROOT } from "../paths.ts";
+import { AGENT_ROOT, HERMES_MEMORY_DIR_NAME } from "../paths.ts";
 
 interface SkillStoreOptions {
   /** Where this extension writes global skills. Never Pi's own root. */
@@ -279,7 +279,7 @@ export class SkillStore {
 
   constructor(options: SkillStoreOptions = {}) {
     const agentRoot = AGENT_ROOT;
-    this.globalSkillsDir = options.globalSkillsDir ?? path.join(agentRoot, "pi-hermes-memory", "skills");
+    this.globalSkillsDir = options.globalSkillsDir ?? path.join(agentRoot, HERMES_MEMORY_DIR_NAME, "skills");
     this.lockBaseDir = options.lockBaseDir ?? path.dirname(this.globalSkillsDir);
     this.piGlobalSkillsDir = options.piGlobalSkillsDir ?? path.join(agentRoot, "skills");
     this.projectSkillsDir = options.projectSkillsDir ?? null;
@@ -291,7 +291,7 @@ export class SkillStore {
     this.repoWriteTrusted = true;
     this.legacySkillsDir = options.legacySkillsDir ?? path.join(agentRoot, "memory", "skills");
     this.migrationSentinelPath = options.migrationSentinelPath
-      ?? path.join(agentRoot, "pi-hermes-memory", ".skills-migrated-to-extension-storage");
+      ?? path.join(agentRoot, HERMES_MEMORY_DIR_NAME, ".skills-migrated-to-extension-storage");
   }
 
   getGlobalSkillsDir(): string {

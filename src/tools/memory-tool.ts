@@ -3,9 +3,9 @@
  * and memory_remove tools.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Type, type TSchema } from "typebox";
-import { StringEnum } from "@earendil-works/pi-ai";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
+import type { TSchema } from "@oh-my-pi/pi-ai";
+import { Type } from "@oh-my-pi/omptype/typebox";
 import { MemoryStore } from "../store/memory-store.ts";
 import { DatabaseManager } from "../store/db.ts";
 import {
@@ -19,6 +19,7 @@ import {
   isFts5QueryError,
 } from "../store/sqlite-memory-store.ts";
 import { MEMORY_TOOL_DESCRIPTION, MEMORY_WRITE_TOOL_NAMES } from "../constants.ts";
+import { checkScopeViolation, scopeViolationMessage } from "../store/scope-guard.ts";
 import { resolveProjectName, resolveProjectStore, type ProjectNameRef, type ProjectStoreRef } from "../project-context.ts";
 import type { MemoryCategory, MemoryResult } from "../types.ts";
 import { normalizeMemoryLookupText } from "../store/memory-lookup.ts";
@@ -350,6 +351,16 @@ export function registerMemoryTool(
         if (!content) {
           throw new Error("Content is required for 'add' action.");
         }
+        if (rawTarget === "user" || rawTarget === "memory") {
+          const scopeCheck = checkScopeViolation(content);
+          if (scopeCheck.violated) {
+            result = {
+              success: false,
+              error: scopeViolationMessage(rawTarget, scopeCheck.detectedSignals),
+            };
+            break;
+          }
+        }
         if (rawTarget === "failure") {
           const memoryCategory = category ?? "failure";
           result = await store_.addFailure(content, {
@@ -370,6 +381,16 @@ export function registerMemoryTool(
       case "replace":
         if (!old_text) throw new Error("old_text is required for 'replace' action.");
         if (!content) throw new Error("content is required for 'replace' action.");
+        if (rawTarget === "user" || rawTarget === "memory") {
+          const scopeCheck = checkScopeViolation(content);
+          if (scopeCheck.violated) {
+            result = {
+              success: false,
+              error: scopeViolationMessage(rawTarget, scopeCheck.detectedSignals),
+            };
+            break;
+          }
+        }
         result = await store_.replace(target, old_text, content);
         if (result.success && !syncHandled) {
           syncWarning = await syncReplaceToSqlite(rawTarget, old_text, content, dbManager, activeProjectName);
@@ -417,11 +438,6 @@ This action-specific tool accepts only the parameters listed in its schema.`;
       name,
       label,
       description,
-      promptSnippet: `${label}: persistent memory that survives across sessions`,
-      promptGuidelines: [
-        "Use this tool proactively when the user corrects you, shares a preference, or reveals durable environment or project facts.",
-        "Do not use memory tools for temporary task state, TODO items, or session progress.",
-      ],
       renderResult: createSharedToolResultRenderer(memoryResultView),
       parameters,
       async execute(_toolCallId, params, signal, _onUpdate, ctx?: { cwd?: string }) {
@@ -433,10 +449,13 @@ This action-specific tool accepts only the parameters listed in its schema.`;
     });
   };
 
-  const target = StringEnum(["memory", "user", "project", "failure"] as const, {
+  const target = Type.Union([Type.Literal("memory"), Type.Literal("user"), Type.Literal("project"), Type.Literal("failure")], {
     description: "Memory scope. Use failure for failures, corrections, insights, and tool quirks.",
   });
-  const category = StringEnum(["failure", "correction", "insight", "preference", "convention", "tool-quirk"] as const, {
+  const category = Type.Union([
+    Type.Literal("failure"), Type.Literal("correction"), Type.Literal("insight"),
+    Type.Literal("preference"), Type.Literal("convention"), Type.Literal("tool-quirk"),
+  ], {
     description: "Category for failure memories.",
   });
 

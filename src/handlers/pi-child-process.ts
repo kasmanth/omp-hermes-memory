@@ -4,7 +4,7 @@ import * as os from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as Effect from "effect/Effect";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import stripAnsi from "strip-ansi";
 import type { MemoryConfig, ThinkingLevel } from "../types.ts";
 import { runAbortable } from "../effect/boundary.ts";
@@ -297,9 +297,6 @@ function appendOwnExtensionArgs(args: string[], config: ChildLlmConfig): void {
   args.push("--tools", MEMORY_WRITE_TOOL_NAMES.join(","));
   // Exclude MCP explicitly: on pi 1.0.4+ --tools keeps MCP tools unless an
   // mcp__ entry is listed, and a builtin:mcp entry in childExtensionPaths can
-  // load them past --no-extensions. Before 1.0.4 --tools already dropped them,
-  // the pattern is a no-op, and --no-mcp exits.
-  args.push("--exclude-tools", "mcp__*");
 }
 
 export function buildChildPiPromptArgs(
@@ -337,11 +334,8 @@ export function buildIsolatedChildPiPromptArgs(prompt: string, config: ChildLlmC
   args.push(
     "--no-extensions",
     "--no-tools",
-    "--exclude-tools", "mcp__*",
     "--no-skills",
-    "--no-prompt-templates",
     "--no-context-files",
-    "--no-approve",
   );
   args.push(prompt);
   return args;
@@ -366,10 +360,13 @@ function isCliJsPath(value: string | undefined): value is string {
 
 function resolvedInstalledPiCliPath(): string | undefined {
   try {
-    const packageEntry = import.meta.resolve("@earendil-works/pi-coding-agent");
+    const packageEntry = import.meta.resolve("@oh-my-pi/pi-coding-agent");
     const entryPath = fileURLToPath(packageEntry);
-    const cliPath = join(dirname(entryPath), "cli.js");
-    return existsSync(cliPath) ? cliPath : undefined;
+    const packageDir = dirname(entryPath);
+    for (const candidate of [join(packageDir, "cli.js"), join(packageDir, "dist", "cli.js")]) {
+      if (existsSync(candidate)) return candidate;
+    }
+    return undefined;
   } catch {
     return undefined;
   }
@@ -399,20 +396,20 @@ function resolvedWindowsPiInvocation(
     .filter(Boolean);
 
   for (const directory of pathEntries) {
-    for (const executableName of ["pi.exe", "pi.com"]) {
+    for (const executableName of ["omp.exe", "omp.com"]) {
       const executablePath = join(directory, executableName);
       if (existsSync(executablePath)) {
         return { command: executablePath, args };
       }
     }
 
-    if (!existsSync(join(directory, "pi.cmd")) && !existsSync(join(directory, "pi.bat"))) {
+    if (!existsSync(join(directory, "omp.cmd")) && !existsSync(join(directory, "omp.bat"))) {
       continue;
     }
 
     for (const cliPath of [
-      join(directory, "node_modules", "@earendil-works", "pi-coding-agent", "dist", "cli.js"),
-      join(directory, "node_modules", "@earendil-works", "pi-coding-agent", "cli.js"),
+      join(directory, "node_modules", "@oh-my-pi", "pi-coding-agent", "dist", "cli.js"),
+      join(directory, "node_modules", "@oh-my-pi", "pi-coding-agent", "cli.js"),
     ]) {
       if (existsSync(cliPath)) {
         return { command: execPath, args: [cliPath, ...args] };
@@ -429,7 +426,7 @@ export function resolveChildPiInvocation(
 ): ChildPiInvocation {
   const platform = options.platform ?? process.platform;
   if (platform !== "win32") {
-    return { command: "pi", args };
+    return { command: "omp", args };
   }
 
   const piCliPath = resolvedPiCliPath(options);

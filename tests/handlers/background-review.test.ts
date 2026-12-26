@@ -189,7 +189,7 @@ function logicalChildArgs(index = execCalls.length - 1): string[] {
   const expected = resolveWatchedChildPiInvocation(underlying, Number(args[1]), args[2]);
   assert.strictEqual(cmd, expected.command);
   assert.deepStrictEqual(args, expected.args);
-  return underlying.command === "pi" ? underlying.args : underlying.args.slice(1);
+  return underlying.command === "pi" || underlying.command === "omp" ? underlying.args : underlying.args.slice(1);
 }
 
 function reviewPrompt(index = execCalls.length - 1): string {
@@ -835,11 +835,7 @@ describe("setupBackgroundReview", () => {
       fallbackArgs[fallbackArgs.indexOf("--tools") + 1],
       MEMORY_WRITE_TOOL_NAMES.join(","),
     );
-    assert.strictEqual(fallbackArgs.filter((arg) => arg === "--exclude-tools").length, 1);
-    assert.strictEqual(
-      fallbackArgs[fallbackArgs.indexOf("--exclude-tools") + 1],
-      "mcp__*",
-    );
+    assert.strictEqual(fallbackArgs.filter((arg) => arg === "--exclude-tools").length, 0);
     assert.deepStrictEqual(execCalls[0][2], {
       cwd: "/tmp/local-session",
       timeout: 125000,

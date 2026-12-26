@@ -26,9 +26,9 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import { createHash } from "node:crypto";
 import stripAnsi from "strip-ansi";
-import type { Api, AssistantMessage, Context, Model } from "@earendil-works/pi-ai";
-import { completeSimple, type Message, type SimpleStreamOptions } from "@earendil-works/pi-ai/compat";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { Api, AssistantMessage, Context, Model, Message, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
+import { completeSimple } from "./llm-completion.ts";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { ENTRY_DELIMITER } from "../constants.ts";
 import { runAbortable } from "../effect/boundary.ts";
 import { fenceMemoryContext } from "../prompt-context.ts";
@@ -607,7 +607,7 @@ const runDirectProposal = Effect.fn("consolidationProposal.runDirect")(function*
     content: [{ type: "text", text: prompt }],
     timestamp,
   };
-  const request: Context = { systemPrompt: PROPOSAL_SYSTEM_PROMPT, messages: [userMessage] };
+  const request: Context = { systemPrompt: [PROPOSAL_SYSTEM_PROMPT], messages: [userMessage] };
   const thinking = effectiveThinkingOverride(req.config);
   const sessionId = readSessionId(ctx.sessionManager);
 

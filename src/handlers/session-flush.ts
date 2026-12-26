@@ -25,7 +25,7 @@
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import { projectUserMessage } from "../user-message.ts";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { MemoryStore } from "../store/memory-store.ts";
 import { DatabaseManager } from "../store/db.ts";
 import {
@@ -48,6 +48,11 @@ import { withTimeSeams } from "../effect/clock.ts";
 
 /** Do not spawn pi -p when leftover time is below this, floored by the budget itself. */
 const FLUSH_SUBPROCESS_MIN_REMAINING_MS = 5_000;
+
+function shutdownReason(event: unknown): string | undefined {
+  if (event === null || typeof event !== "object" || !("reason" in event)) return undefined;
+  return typeof event.reason === "string" ? event.reason : undefined;
+}
 
 export type FlushKind = "compact" | "shutdown";
 
@@ -309,7 +314,7 @@ export function setupSessionFlush(
   // Flush before session shutdown. Pi awaits async session_shutdown handlers
   // before invalidating the session, so await the bounded flush here.
   pi.on("session_shutdown", async (event, ctx) => {
-    if (!config.flushOnShutdown || event.reason === "reload") return;
+    if (!config.flushOnShutdown || shutdownReason(event) === "reload") return;
     await measureLifecycle("shutdown.flush", () =>
       flush(ctx, undefined, DEFAULT_FLUSH_SHUTDOWN_TIMEOUT_MS, "shutdown"),
     );

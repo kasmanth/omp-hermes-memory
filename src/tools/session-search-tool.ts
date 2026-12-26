@@ -1,7 +1,6 @@
 import * as path from 'node:path';
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Type } from "typebox";
-import { StringEnum } from "@earendil-works/pi-ai";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
+import { Type } from "@oh-my-pi/omptype/typebox";
 import { DatabaseManager } from '../store/db.ts';
 import { searchSessions, getIndexedMessageCount } from '../store/session-search.ts';
 import { searchSessionAnchors } from '../store/session-anchor-search.ts';
@@ -88,12 +87,6 @@ any:
 
 exclude:
 - delta`,
-    promptSnippet: 'Search past session JSONL files for compact source anchors',
-    promptGuidelines: [
-      'Use session_search with markdown only when the session search anchor mode is configured.',
-      'Request source anchors, not summaries or previews.',
-      'Use all for required terms, any for alternatives, and exclude for terms that must not appear in a returned range.',
-    ],
     renderResult: createSharedToolResultRenderer(searchResultView),
     parameters: Type.Object({
       markdown: Type.String({ description: 'Markdown request with optional from/to/cwd/limit fields and all/any/exclude lists.' }),
@@ -157,16 +150,11 @@ Examples:
 - "What approach did we take for the database migration?"
 
 Returns bounded conversation snippets with session dates and project context. Large messages are truncated with their original character count.`,
-    promptSnippet: 'Search past conversations for relevant context',
-    promptGuidelines: [
-      'Use session_search when the user asks about previous discussions or past work.',
-      'Use session_search when you need context from earlier sessions.',
-    ],
     renderResult: createSharedToolResultRenderer(searchResultView),
     parameters: Type.Object({
       query: Type.String({ description: 'Search query. Use natural language or specific terms.' }),
       project: Type.Optional(Type.String({ description: 'Filter by project name (optional).' })),
-      role: Type.Optional(StringEnum(['user', 'assistant'] as const, { description: 'Filter by message role (optional).' })),
+      role: Type.Optional(Type.Union([Type.Literal('user'), Type.Literal('assistant')], { description: 'Filter by message role (optional).' })),
       limit: Type.Optional(Type.Number({
         description: 'Maximum results to return (default: 10, min: 1, max: 20).',
         minimum: 1,

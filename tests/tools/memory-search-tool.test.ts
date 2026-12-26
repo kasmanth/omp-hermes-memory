@@ -75,7 +75,8 @@ describe('registerMemorySearchTool', () => {
     let captured: any;
     registerMemorySearchTool({ registerTool: (def: any) => { captured = def; } } as any, dbManager);
 
-    assert.ok(captured.parameters.properties.target.enum.includes('project'));
+    const schema = captured.parameters.toJsonSchema();
+    assert.ok(schema.properties.target.enum.includes('project'));
 
     const result = await captured.execute('tc-1', { query: 'deployment', target: 'project' });
     const text = result.content[0].text;

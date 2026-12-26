@@ -3,7 +3,7 @@
  * or legacy memory blocks appended to the system prompt.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { MemoryStore } from "../store/memory-store.ts";
 import type { StandingInstructions } from "../store/standing-instructions.ts";
 import { resolveMemoryPolicyPrompt } from "../prompt-context.ts";

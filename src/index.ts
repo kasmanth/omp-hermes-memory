@@ -21,9 +21,10 @@
  */
 
 import * as path from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import type { ProjectSkillsLocation } from "./types.ts";
 import { MemoryStore } from "./store/memory-store.ts";
+import { createMemoryObjectStore, joinS3Path } from "./store/memory-store-factory.ts";
 import { AtomicLockCoordinator } from "./store/atomic-lock-coordinator.ts";
 import * as Effect from "effect/Effect";
 import { makeTaskOwner, runAbortable } from "./effect/boundary.ts";
@@ -38,6 +39,7 @@ import { readActiveSessionHistoryProgress } from "./store/session-history-owner.
 import { readAutomaticConsolidationProgress } from "./store/consolidation-state.ts";
 import { scheduleLiveSessionIndex, waitForLiveSessionIndex, closeLiveSessionIndex, reportLiveSessionIndexError, SESSION_LIVE_INDEX_SHUTDOWN_TIMEOUT_MS, type SessionLiveIndexState } from "./handlers/session-live-index.ts";
 import { registerMemoryTool } from "./tools/memory-tool.ts";
+import { registerMemoryListTool } from "./tools/memory-list-tool.ts";
 import { registerSkillTool } from "./tools/skill-tool.ts";
 import { registerSessionSearchTool } from "./tools/session-search-tool.ts";
 import { registerMemorySearchTool } from "./tools/memory-search-tool.ts";
@@ -63,7 +65,7 @@ import { shouldWarnAutoConsolidationFailure } from "./auto-consolidation-warning
 import { detectProject, detectProjectSkills } from "./project.ts";
 import { buildPromptContext } from "./prompt-context.ts";
 import { migrateLegacyProjectMemoryDirs } from "./project-memory-migration.ts";
-import { AGENT_ROOT } from "./paths.ts";
+import { AGENT_ROOT, HERMES_MEMORY_DIR_NAME } from "./paths.ts";
 import { isDatabaseMigrationPending } from "./extension-root-migration.ts";
 import { measureLifecycle, measureLifecycleSync } from "./lifecycle-timing.ts";
 import { createMemoryInitializer, withMemoryInitialization, type EnsureMemoryReady } from "./memory-initialization.ts";
@@ -164,7 +166,7 @@ export default function (pi: ExtensionAPI) {
 
   const agentRoot = AGENT_ROOT;
   const legacyGlobalDir = path.join(agentRoot, "memory");
-  const defaultGlobalDir = path.join(agentRoot, "pi-hermes-memory");
+  const defaultGlobalDir = path.join(agentRoot, HERMES_MEMORY_DIR_NAME);
 
   const configuredMemoryDir = config.memoryDir?.trim();
   const pointsToLegacyMemoryDir = configuredMemoryDir
@@ -178,7 +180,10 @@ export default function (pi: ExtensionAPI) {
   const shouldMigrateExtensionRoot = !configuredMemoryDir || pointsToLegacyMemoryDir;
   let persistenceInitialized = false;
 
-  const store = new MemoryStore({ ...config, memoryDir: globalDir });
+  const store = new MemoryStore(
+    { ...config, memoryDir: globalDir },
+    { objectStore: config.storage?.backend === "s3" ? createMemoryObjectStore(config, globalDir, "global") : undefined },
+  );
   const sweeps = makeTaskOwner();
   const manualImport = new AbortController();
   let automatic = new AbortController();
@@ -324,11 +329,23 @@ export default function (pi: ExtensionAPI) {
   // Bound from session/tool ctx.cwd, never from factory process.cwd().
   const createProjectStore = (projectInfo: ReturnType<typeof detectProject>): MemoryStore | null => {
     if (!projectInfo.memoryDir) return null;
-    return new MemoryStore({
-      ...config,
-      memoryCharLimit: config.projectCharLimit,
-      memoryDir: projectInfo.memoryDir,
-    });
+    const memoryDir = projectInfo.memoryDir;
+    return new MemoryStore(
+      {
+        ...config,
+        memoryCharLimit: config.projectCharLimit,
+        memoryDir,
+      },
+      {
+        objectStore: config.storage?.backend === "s3"
+          ? createMemoryObjectStore(
+              config,
+              memoryDir,
+              joinS3Path("projects", encodeURIComponent(projectInfo.name ?? "")),
+            )
+          : undefined,
+      },
+    );
   };
   let projectMemoryDir: string | null = null;
   let projectStore: MemoryStore | null = null;
@@ -474,36 +491,20 @@ export default function (pi: ExtensionAPI) {
     const promptContext = await buildPromptContext(config, store, projectStoreRef(), projectNameRef(), standingStore, isMemoryChildProcess());
     if (!promptContext) return;
 
-    // pi 0.86+ hands handlers a normalized clone of these options and re-renders
-    // the prompt from it, so appending through `appendSystemPrompt` keeps the
-    // prompt a set of named sections; returning `systemPrompt` instead forces the
-    // rendered text and flattens the sections for every later handler and for
-    // section-aware providers (#251).
-    //
-    // Branch on that mechanism, not on the field: `systemPromptOptions` is on the
-    // event at the 0.80.6 floor too, but 0.80.x-0.85.x pass the raw long-lived
-    // base options and only apply a returned `systemPrompt`, so an append there
-    // reaches no prompt and does not stay private either — it accumulates in the
-    // object `ctx.getSystemPromptOptions()` hands to other extensions. Every
-    // 0.86+ runner normalizes `sections` onto the clone it passes.
-    const promptOptions = event.systemPromptOptions;
-    if (promptOptions && "sections" in promptOptions) {
-      promptOptions.appendSystemPrompt = [promptOptions.appendSystemPrompt, promptContext]
-        .filter(Boolean)
-        .join("\n\n");
-      return;
-    }
-
-    return {
-      systemPrompt: event.systemPrompt + "\n\n" + promptContext,
-    };
+    const existingPrompt: string[] = Array.isArray(event.systemPrompt)
+      ? event.systemPrompt
+      : event.systemPrompt
+        ? [String(event.systemPrompt)]
+        : [];
+    return { systemPrompt: [...existingPrompt, promptContext] };
   });
 
   // ── 3. Register action-specific memory write tools with SQLite sync ──
   configureMemoryToolProjectStore = registerMemoryTool(memoryPi, store, projectStoreRef, dbManager, projectNameRef, bindProjectFromCwd);
+  registerMemoryListTool(memoryPi, store, projectStoreRef, projectNameRef, bindProjectFromCwd);
 
   // ── 4. Register the skill tool ──
-  if (config.skillsEnabled) registerSkillTool(pi, skillStore);
+  if (config.skillsEnabled && config.skillToolEnabled !== false) registerSkillTool(pi, skillStore);
 
   // ── 5. Setup background learning loop (with tool-call-aware nudge) ──
   setupBackgroundReview(pi, store, projectStoreRef, config, {

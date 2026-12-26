@@ -36,9 +36,15 @@ import type {
   MemoryMutationOperation,
   MemoryOverflowStrategy,
 } from "../types.ts";
-import { AGENT_ROOT } from "../paths.ts";
+import { AGENT_ROOT, HERMES_MEMORY_DIR_NAME } from "../paths.ts";
 import { canonicalMarkdownIdentity, withMarkdownMutationLock } from "./markdown-mutation-lock.ts";
 import { readOverflowEpisodes, updateOverflowEpisodes } from "./overflow-episodes.ts";
+import {
+  StorageConflictError,
+  type MemoryObjectKey,
+  type MemoryObjectStore,
+} from "./memory-object-store.ts";
+import { extractReferencedMarkdownFiles } from "./memory-sidecars.ts";
 
 const MAX_EXTERNAL_WRITE_RETRIES = 2;
 const RECOVERY_ACTIVE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -179,8 +185,57 @@ export class MemoryStore {
   private consolidator: ((target: "memory" | "user" | "failure", signal?: AbortSignal) => Promise<ConsolidationResult>) | null = null;
   private overflowSince: Partial<Record<"memory" | "user" | "failure", number>> = {};
   private mutationObserver: ((target: "memory" | "user" | "failure", entries: string[]) => Promise<string | null | undefined>) | null = null;
+  private objectStore?: MemoryObjectStore;
+  private objectVersions: Partial<Record<MemoryObjectKey, string | undefined>> = {};
 
-  constructor(private config: MemoryConfig) {}
+  private scopeLabel(target: "memory" | "user" | "failure"): string {
+    if (target === "user") return "User profile (USER.md)";
+    if (target === "failure") return "Failure memory (failures.md)";
+    return "Memory (MEMORY.md)";
+  }
+
+  private rebuildSnapshot(): void {
+    const strippedMemory = this.memoryEntries.map((entry) => this.stripMetadata(entry));
+    const strippedUser = this.userEntries.map((entry) => this.stripMetadata(entry));
+    this.snapshot = {
+      memory: this.renderBlock("memory", strippedMemory),
+      user: this.renderBlock("user", strippedUser),
+    };
+  }
+
+  private async syncReferencedSidecars(entries: readonly string[]): Promise<void> {
+    if (!this.objectStore) return;
+    const referenced = extractReferencedMarkdownFiles(entries.map((entry) => this.stripMetadata(entry)));
+    for (const fileName of referenced) {
+      await this.objectStore.readText(fileName);
+    }
+  }
+
+  constructor(private config: MemoryConfig, options: { objectStore?: MemoryObjectStore } = {}) {
+    this.objectStore = options.objectStore;
+  }
+
+  private objectKeyFor(target: "memory" | "user" | "failure"): MemoryObjectKey {
+    if (target === "user") return USER_FILE;
+    if (target === "failure") return "failures.md";
+    return MEMORY_FILE;
+  }
+
+  private async readTargetState(
+    target: "memory" | "user" | "failure",
+    filePath: string,
+  ): Promise<{ entries: string[]; fingerprint: string; size: number }> {
+    if (!this.objectStore) return this.readFileState(filePath);
+    const key = this.objectKeyFor(target);
+    const result = await this.objectStore.readText(key);
+    this.objectVersions[key] = result.version;
+    if (result.content === null) return { entries: [], fingerprint: "missing", size: 0 };
+    const content = result.content;
+    const entries = content.trim()
+      ? content.split(ENTRY_DELIMITER).map((entry) => entry.trim()).filter(Boolean)
+      : [];
+    return { entries, fingerprint: this.fingerprint(content), size: Buffer.byteLength(content, "utf-8") };
+  }
 
   /**
    * Inject a consolidation function (avoids circular imports).
@@ -199,7 +254,7 @@ export class MemoryStore {
   // ─── Path helpers ───
 
   private get memoryDir(): string {
-    return this.config.memoryDir ?? path.join(AGENT_ROOT, "pi-hermes-memory");
+    return this.config.memoryDir ?? path.join(AGENT_ROOT, HERMES_MEMORY_DIR_NAME);
   }
 
   private pathFor(target: "memory" | "user" | "failure"): string {
@@ -418,7 +473,7 @@ export class MemoryStore {
   /** Read the authoritative target file without touching the frozen snapshot. */
   async readTargetForConsolidation(target: "memory" | "user" | "failure"): Promise<ConsolidationTargetState> {
     const filePath = await this.resolveStoragePath(target);
-    const state = await this.readFileState(filePath);
+    const state = await this.readTargetState(target, filePath);
     const rawEntries = [...state.entries];
     return {
       filePath,
@@ -450,7 +505,7 @@ export class MemoryStore {
       if (options.validateOwnership && !(await options.validateOwnership())) {
         return { ok: false, reason: "not-owner" };
       }
-      const state = await this.readFileState(storagePath);
+      const state = await this.readTargetState(target, storagePath);
       if (state.fingerprint !== options.expectedRevision) {
         return { ok: false, reason: "stale" };
       }
@@ -586,7 +641,7 @@ export class MemoryStore {
       } catch (error) {
         delete this.fileFingerprints[storagePath];
         try {
-          const latest = await this.readFileState(storagePath);
+          const latest = await this.readTargetState(target, storagePath);
           this.setEntries(target, [...new Set(latest.entries)]);
           this.fileFingerprints[storagePath] = latest.fingerprint;
         } catch {
@@ -636,14 +691,8 @@ export class MemoryStore {
 
   async loadFromDisk(): Promise<void> {
     await this.refreshFromDisk();
-    // Capture frozen snapshot for system prompt injection
-    // Strip metadata comments — the LLM doesn't need to see timestamps
-    const strippedMemory = this.memoryEntries.map((e) => this.stripMetadata(e));
-    const strippedUser = this.userEntries.map((e) => this.stripMetadata(e));
-    this.snapshot = {
-      memory: this.renderBlock("memory", strippedMemory),
-      user: this.renderBlock("user", strippedUser),
-    };
+    await this.syncReferencedSidecars(this.memoryEntries);
+    this.rebuildSnapshot();
   }
 
   /**
@@ -653,13 +702,25 @@ export class MemoryStore {
    * cache.
    */
   async refreshFromDisk(): Promise<void> {
-    await fs.mkdir(this.memoryDir, { recursive: true });
+    await this.objectStore?.ensureReady?.();
+    if (!this.objectStore) await fs.mkdir(this.memoryDir, { recursive: true });
     for (const target of ["memory", "user", "failure"] as const) {
       const filePath = await this.resolveStoragePath(target);
-      const state = await this.readFileState(filePath);
+      const state = await this.readTargetState(target, filePath);
       this.setEntries(target, [...new Set(state.entries)]);
       this.fileFingerprints[filePath] = state.fingerprint;
     }
+  }
+
+  async refreshTargets(targets: readonly ("memory" | "user" | "failure")[]): Promise<void> {
+    await this.objectStore?.ensureReady?.();
+    for (const target of targets) {
+      const filePath = await this.resolveStoragePath(target);
+      const state = await this.readTargetState(target, filePath);
+      this.setEntries(target, [...new Set(state.entries)]);
+      this.fileFingerprints[filePath] = state.fingerprint;
+    }
+    this.rebuildSnapshot();
   }
 
   /**
@@ -669,6 +730,7 @@ export class MemoryStore {
    */
   async maintainRecoveryFiles(): Promise<RecoveryPruneCounts> {
     const totals: RecoveryPruneCounts = { absentEntryArtifactsRetained: 0, absentEntryArtifactsDropped: 0 };
+    if (this.objectStore) return totals;
     for (const target of ["memory", "user", "failure"] as const) {
       const filePath = await this.resolveStoragePath(target);
       let stage: MaintenanceFailureCode = "lock_failed";
@@ -1138,7 +1200,7 @@ export class MemoryStore {
    */
   async readFailureEntriesForProject(project: string | null): Promise<string[]> {
     const storagePath = await canonicalMarkdownIdentity(this.pathFor("failure"));
-    const state = await this.readFileState(storagePath);
+    const state = await this.readTargetState("failure", storagePath);
     return this.decodeReviewFailureEntries(state.entries, project);
   }
 
@@ -1358,7 +1420,7 @@ export class MemoryStore {
 
   private async syncTargetFromDiskIfChanged(target: "memory" | "user" | "failure"): Promise<void> {
     const filePath = await this.resolveStoragePath(target);
-    const state = await this.readFileState(filePath);
+    const state = await this.readTargetState(target, filePath);
     if (this.fileFingerprints[filePath] === state.fingerprint) return;
 
     this.setEntries(target, [...new Set(state.entries)]);
@@ -1418,7 +1480,7 @@ export class MemoryStore {
     result: MemoryResult,
     verification?: PublicationCheck,
   ): Promise<MemoryResult> {
-    const state = await this.readFileState(storagePath);
+    const state = await this.readTargetState(target, storagePath);
     const verified = result.success && verification
       ? this.verifyPublication(target, result, state, verification)
       : result;
@@ -1505,9 +1567,12 @@ export class MemoryStore {
               });
             }
             if (attempt >= MAX_EXTERNAL_WRITE_RETRIES) {
+              const error = this.objectStore
+                ? `${this.scopeLabel(target)} was modified on another device while saving. The local copy has been reloaded; re-run this memory operation to apply your change against the latest version.`
+                : "Memory file changed repeatedly during this update. No external changes were overwritten. If you edited the file manually, re-run the memory tool or /memory-sync-markdown after the file is stable.";
               return await this.finalizeTargetMutation(target, storagePath, {
                 success: false,
-                error: "Memory file changed repeatedly during this update. No external changes were overwritten. If you edited the file manually, re-run the memory tool or /memory-sync-markdown after the file is stable.",
+                error,
                 error_code: "write_conflict",
               });
             }
@@ -1535,6 +1600,21 @@ export class MemoryStore {
     const pin = this.attemptPins[target];
     const entries = pin ? pin.entries : this.entriesFor(target);
     const content = entries.length ? entries.join(ENTRY_DELIMITER) : "";
+    if (this.objectStore) {
+      const key = this.objectKeyFor(target);
+      try {
+        const version = await this.objectStore.writeText(key, content, this.objectVersions[key]);
+        this.objectVersions[key] = version;
+      } catch (error) {
+        if (error instanceof StorageConflictError) throw new ExternalMemoryWriteConflict();
+        throw error;
+      }
+      const publishedFingerprint = this.fingerprint(content);
+      if (pin) pin.publishedFingerprint = publishedFingerprint;
+      this.fileFingerprints[filePath] = publishedFingerprint;
+      await this.syncReferencedSidecars(entries);
+      return;
+    }
     const expectedFingerprint = pin ? pin.expectedFingerprint : (this.fileFingerprints[filePath] ?? "missing");
 
     // Use the memory directory for temp files so rename stays on the same device

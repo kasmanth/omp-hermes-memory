@@ -3,13 +3,13 @@
  */
 
 import path from 'node:path';
-import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { DatabaseManager } from '../store/db.ts';
 import { getSessionStats, retentionCutoffMs } from '../store/session-indexer.ts';
 import { runSessionHistory } from '../store/session-history-owner.ts';
 import type { ReportProgress } from '../maintenance.ts';
 import type { MemoryConfig } from '../types.ts';
-import { AGENT_ROOT } from '../paths.ts';
+import { AGENT_ROOT, HERMES_MEMORY_DIR_NAME } from '../paths.ts';
 
 const SESSIONS_DIR = process.env.PI_CODING_AGENT_SESSION_DIR || path.join(AGENT_ROOT, 'sessions');
 
@@ -40,7 +40,7 @@ export function registerIndexSessionsCommand(
       ctx.ui.notify('🔍 Scanning session directories...', 'info');
 
       const ownsManager = !options.dbManager;
-      const dbManager = options.dbManager ?? new DatabaseManager(path.join(AGENT_ROOT, 'pi-hermes-memory'), {
+      const dbManager = options.dbManager ?? new DatabaseManager(path.join(AGENT_ROOT, HERMES_MEMORY_DIR_NAME), {
         userMessageCustomTypes: config.userMessageCustomTypes,
       });
       const clearProgress = (): void => {

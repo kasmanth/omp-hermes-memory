@@ -12,7 +12,6 @@ import { MemoryStore } from "../../src/store/memory-store.js";
 import { DatabaseManager } from "../../src/store/db.js";
 import { getMemories, searchMemories, syncMemoryEntry } from "../../src/store/sqlite-memory-store.js";
 import { ENTRY_DELIMITER, MEMORY_FILE, MEMORY_WRITE_TOOL_NAMES } from "../../src/constants.js";
-import { Value } from "typebox/value";
 
 describe("registerMemoryTool", () => {
   let tmpDir: string;
@@ -45,8 +44,6 @@ describe("registerMemoryTool", () => {
     );
     for (const tool of registeredTools) {
       assert.ok(tool.description.length > 0);
-      assert.ok(tool.promptSnippet.length > 0);
-      assert.ok(Array.isArray(tool.promptGuidelines));
       assert.ok(tool.parameters);
     }
   });
@@ -637,48 +634,48 @@ describe("registerMemoryTool", () => {
       "memory_replace",
     ]);
     assert.strictEqual(
-      Value.Check(registeredTools.memory_add.parameters, {
+      registeredTools.memory_add.parameters.safeParse({
         action: "add",
         target: "failure",
         category: "tool-quirk",
         failure_reason: "missing content",
-      }),
+      }).success,
       false,
       "add without content must fail schema validation",
     );
     assert.strictEqual(
-      Value.Check(registeredTools.memory_replace.parameters, {
+      registeredTools.memory_replace.parameters.safeParse({
         target: "memory",
         content: "new",
-      }),
+      }).success,
       false,
       "replace without old_text must fail schema validation",
     );
     assert.strictEqual(
-      Value.Check(registeredTools.memory_remove.parameters, { target: "memory" }),
+      registeredTools.memory_remove.parameters.safeParse({ target: "memory" }).success,
       false,
       "remove without old_text must fail schema validation",
     );
     assert.strictEqual(
-      Value.Check(registeredTools.memory_add.parameters, {
+      registeredTools.memory_add.parameters.safeParse({
         target: "memory",
         content: "durable fact",
-      }),
+      }).success,
       true,
     );
     assert.strictEqual(
-      Value.Check(registeredTools.memory_replace.parameters, {
+      registeredTools.memory_replace.parameters.safeParse({
         target: "memory",
         old_text: "old",
         content: "new",
-      }),
+      }).success,
       true,
     );
     assert.strictEqual(
-      Value.Check(registeredTools.memory_remove.parameters, {
+      registeredTools.memory_remove.parameters.safeParse({
         target: "memory",
         old_text: "old",
-      }),
+      }).success,
       true,
     );
   });

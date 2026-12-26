@@ -24,7 +24,7 @@ function logicalChildArgs(call: { cmd: string; args: string[] }): string[] {
   const underlying = { command: call.args[3], args: call.args.slice(4) };
   const expected = resolveWatchedChildPiInvocation(underlying, 30000, call.args[2]);
   assert.deepStrictEqual(call, { cmd: expected.command, args: expected.args });
-  return underlying.command === "pi" ? underlying.args : underlying.args.slice(1);
+  return underlying.command === "pi" || underlying.command === "omp" ? underlying.args : underlying.args.slice(1);
 }
 
 // Compute the expected OWN_EXTENSION_PATH same logic as pi-child-process.ts
@@ -34,7 +34,7 @@ const OWN_EXTENSION_PATH = path.resolve(
 );
 
 // Every child argv shape must carry these tool flags (#275).
-const TOOL_ARGS = ["--tools", MEMORY_WRITE_TOOL_NAMES.join(","), "--exclude-tools", "mcp__*"];
+const TOOL_ARGS = ["--tools", MEMORY_WRITE_TOOL_NAMES.join(",")];
 
 // Adapter detection scans the real sibling/agent node_modules trees, so a
 // contributor with a provider auth adapter installed gets extra -e args in
@@ -394,7 +394,7 @@ describe("resolveChildPiInvocation", () => {
 
     assert.deepStrictEqual(
       resolveChildPiInvocation(args, { platform: "linux" }),
-      { command: "pi", args },
+      { command: "omp", args },
     );
   });
 
@@ -423,7 +423,7 @@ describe("resolveChildPiInvocation", () => {
     const cliPath = path.join(
       binDirectory,
       "node_modules",
-      "@earendil-works",
+      "@oh-my-pi",
       "pi-coding-agent",
       "dist",
       "cli.js",
@@ -432,7 +432,7 @@ describe("resolveChildPiInvocation", () => {
     const originalPath = process.env.PATH;
 
     await fs.mkdir(path.dirname(cliPath), { recursive: true });
-    await fs.writeFile(path.join(binDirectory, "pi.cmd"), "@echo off\r\n");
+    await fs.writeFile(path.join(binDirectory, "omp.cmd"), "@echo off\r\n");
     await fs.writeFile(cliPath, "");
     process.env.PATH = `${binDirectory};C:\\Windows\\System32`;
     try {
@@ -838,7 +838,7 @@ describe("execChildPrompt", () => {
     const cliPath = path.join(
       binDirectory,
       "node_modules",
-      "@earendil-works",
+      "@oh-my-pi",
       "pi-coding-agent",
       "dist",
       "cli.js",
@@ -846,7 +846,7 @@ describe("execChildPrompt", () => {
     const originalPlatform = Object.getOwnPropertyDescriptor(process, "platform");
     const originalPath = process.env.PATH;
     await fs.mkdir(path.dirname(cliPath), { recursive: true });
-    await fs.writeFile(path.join(binDirectory, "pi.cmd"), "@echo off\r\n");
+    await fs.writeFile(path.join(binDirectory, "omp.cmd"), "@echo off\r\n");
     await fs.writeFile(cliPath, "");
     process.env.PATH = `${binDirectory};C:\\Windows\\System32`;
     Object.defineProperty(process, "platform", { value: "win32", configurable: true });
@@ -971,7 +971,6 @@ describe("execChildPrompt", () => {
     };
     const assertToolFlags = (args: string[]): void => {
       assertFlagOnce(args, "--tools", expectedAllowlist);
-      assertFlagOnce(args, "--exclude-tools", "mcp__*");
     };
 
     // All primary-builder shapes.
@@ -1056,11 +1055,8 @@ describe("isolated proposal child", () => {
   const ISOLATION_ARGS = [
     "--no-extensions",
     "--no-tools",
-    "--exclude-tools", "mcp__*",
     "--no-skills",
-    "--no-prompt-templates",
     "--no-context-files",
-    "--no-approve",
   ];
 
   it("builds a tool-free, extension-free argv without Hermes, adapters or memory tools", () => {

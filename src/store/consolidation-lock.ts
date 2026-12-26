@@ -14,7 +14,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import type { MemoryStore } from "./memory-store.ts";
 import { AtomicLockCoordinator, type AtomicLockLease } from "./atomic-lock-coordinator.ts";
-import { AGENT_ROOT } from "../paths.ts";
+import { AGENT_ROOT, HERMES_MEMORY_DIR_NAME } from "../paths.ts";
 
 export type ConsolidationMemoryTarget = "memory" | "user" | "failure";
 export type ConsolidationToolTarget = ConsolidationMemoryTarget | "project";
@@ -54,7 +54,7 @@ export interface ConsolidationLeaseAttempt {
 
 export function consolidationLockRoot(): string {
   return process.env[CONSOLIDATION_LOCK_ENV]?.trim()
-    || path.join(AGENT_ROOT, "pi-hermes-memory", ".consolidation-locks");
+    || path.join(AGENT_ROOT, HERMES_MEMORY_DIR_NAME, ".consolidation-locks");
 }
 
 export function consolidationLockDbPath(): string {

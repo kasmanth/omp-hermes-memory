@@ -11,7 +11,7 @@
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import { createHash } from "node:crypto";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import {
   CONSOLIDATION_CHUNK_CHARS_MIN,
   DEFAULT_OVERFLOW_GRACE_MS,

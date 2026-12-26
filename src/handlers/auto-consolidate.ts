@@ -17,7 +17,7 @@ import { resolveProjectName, resolveProjectStore, type ProjectNameRef, type Proj
 
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { MemoryStore } from "../store/memory-store.ts";
 import { DatabaseManager } from "../store/db.ts";
 import { getMemoryUsageSignals, type MemoryUsageSignal } from "../store/sqlite-memory-store.ts";
@@ -643,7 +643,7 @@ export function registerConsolidateCommand(
           pi,
           item.store,
           item.target,
-          ctx.signal,
+          undefined,
           timeoutMs,
           item.toolTarget,
           llmConfig,

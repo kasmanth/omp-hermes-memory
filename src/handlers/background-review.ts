@@ -9,7 +9,7 @@
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import { projectUserMessage } from "../user-message.ts";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import {
   buildMemoryTargetRoutingGuidance,
   COMBINED_REVIEW_PROMPT,

@@ -2,13 +2,13 @@
  * Shared TypeScript types for the Hermes Memory extension.
  */
 
-import type { ModelThinkingLevel, TextContent } from "@earendil-works/pi-ai";
+import type { TextContent } from "@oh-my-pi/pi-ai/types";
 
 export type MemoryOverflowStrategy = "auto-consolidate" | "reject" | "fifo-evict";
 
 export type SessionSearchVariant = "legacy" | "anchors";
 
-export type ThinkingLevel = ModelThinkingLevel;
+export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
 export type ReviewTransport = "direct" | "subprocess";
 
@@ -68,7 +68,7 @@ export interface MemoryConfig {
   /** Ceiling for one background-review completion (direct + subprocess). Integer 1000..600000. Default: 120000 */
   reviewCompletionTimeoutMs?: number;
 
-  /** Override extension storage directory. Default: ~/.pi/agent/pi-hermes-memory */
+  /** Override extension storage directory. Default: ~/.omp/agent/omp-hermes-memory */
   memoryDir?: string;
   /** Directory for project-scoped memory (relative to ~/.pi/agent). Default: "projects-memory" */
   projectsMemoryDir?: string;
@@ -150,6 +150,8 @@ export interface MemoryConfig {
    * directories contributed to Pi, and the skill guidance in the built-in memory policy. Default: true
    */
   skillsEnabled: boolean;
+  /** Expose the skill_manage tool to the agent. Default: true */
+  skillToolEnabled?: boolean;
   /**
    * Where project-scoped skills are written: "home" (personal, default) or
    * "repo" (<worktreeTop>/.agents/skills, committable and team-shared). Pi
@@ -177,6 +179,26 @@ export interface MemoryConfig {
   sessionIndexExclude?: string[];
   /** Exact Pi custom message types treated as user input by memory and session search. */
   userMessageCustomTypes?: string[];
+  /** Durable storage backend. Default: local Markdown files. */
+  storage?: MemoryStorageConfig;
+}
+
+export type MemoryStorageBackend = "local" | "s3";
+
+export interface S3MemoryStorageConfig {
+  endpoint: string;
+  accessKey: string;
+  secretKey: string;
+  bucket: string;
+  path: string;
+  region?: string;
+  forcePathStyle?: boolean;
+  localCache?: boolean;
+}
+
+export interface MemoryStorageConfig {
+  backend: MemoryStorageBackend;
+  s3?: S3MemoryStorageConfig;
 }
 
 export type MemoryCategory =

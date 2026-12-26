@@ -1,17 +1,10 @@
 /**
- * `before_agent_start` prompt injection (#251).
+ * `before_agent_start` prompt injection on Oh My Pi.
  *
- * pi 0.86+ passes a normalized *clone* of the prompt options and re-renders the
- * prompt from it, so appending the memory context through `appendSystemPrompt`
- * keeps the prompt a set of named sections for later handlers and section-aware
- * providers; returning `systemPrompt` forces the rendered text instead.
- *
- * 0.80.6-0.85.x put `systemPromptOptions` on the event too, but they pass the raw
- * long-lived base options and only apply a returned `systemPrompt` — a mutation
- * there reaches no prompt and leaks into `ctx.getSystemPromptOptions()`. The two
- * shapes below are the ones `agent-session.js` actually builds on each side of
- * that boundary, so the branch is tested against the real inputs rather than a
- * hand-built `{}` that no SDK version produces.
+ * OMP hands handlers `systemPrompt: string[]` and applies a returned
+ * `systemPrompt` array as the next request's prompt. The extension appends
+ * its `<memory-policy>` (or legacy memory block) after the existing prompt
+ * entries without mutating the input array.
  */
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
@@ -24,41 +17,8 @@ const root = await fs.mkdtemp(path.join(os.tmpdir(), "pi-prompt-injection-"));
 const previousRoot = process.env.PI_CODING_AGENT_DIR;
 process.env.PI_CODING_AGENT_DIR = root;
 const { default: registerExtension } = await import("../src/index.js");
-const globalDir = path.join(root, "pi-hermes-memory");
+const globalDir = path.join(root, "omp-hermes-memory");
 const cwd = path.join(root, "workspace");
-
-/** Options as 0.86+ normalizes them: `sections` and `forceSystemPrompt` always present. */
-function structuredOptions(overrides: Record<string, unknown> = {}) {
-  return {
-    customPrompt: undefined,
-    forceSystemPrompt: undefined,
-    selectedTools: ["read"],
-    toolSnippets: {},
-    toolGuidelines: {},
-    promptGuidelines: [],
-    appendSystemPrompt: "",
-    sections: {},
-    cwd,
-    contextFiles: [],
-    skills: [],
-    ...overrides,
-  };
-}
-
-/** Options as 0.80.x-0.85.x build them: the raw base object, no `sections`. */
-function legacyOptions(overrides: Record<string, unknown> = {}) {
-  return {
-    cwd,
-    skills: [],
-    contextFiles: [],
-    customPrompt: undefined,
-    appendSystemPrompt: "",
-    selectedTools: ["read"],
-    toolSnippets: {},
-    promptGuidelines: [],
-    ...overrides,
-  };
-}
 
 let handlers: Record<string, Array<(event: any, ctx: any) => any>>;
 let ctx: any;
@@ -122,67 +82,37 @@ after(async () => {
 });
 
 describe("before_agent_start prompt injection", () => {
-  it("appends through structured prompt options instead of forcing the prompt", async () => {
+  it("appends the memory policy to OMP's systemPrompt array", async () => {
     await registerWith();
-    const event = { systemPrompt: "base prompt", systemPromptOptions: structuredOptions() };
+    const event: { systemPrompt: string[] } = { systemPrompt: ["base prompt"] };
 
     const result = await emit("before_agent_start", event);
 
-    assert.equal(result, undefined, "structured events must not force a full prompt replacement");
-    assert.match(event.systemPromptOptions.appendSystemPrompt, /memory-policy/);
+    assert.deepStrictEqual(result.systemPrompt.slice(0, 1), ["base prompt"]);
+    assert.match(result.systemPrompt.join("\n"), /memory-policy/);
+    assert.deepStrictEqual(event.systemPrompt, ["base prompt"], "input array must stay untouched");
   });
 
-  it("appends after an earlier handler's appendSystemPrompt", async () => {
+  it("appends the policy after earlier system prompt entries", async () => {
     await registerWith();
-    const event = {
-      systemPrompt: "base prompt",
-      systemPromptOptions: structuredOptions({ appendSystemPrompt: "earlier handler text" }),
-    };
+    const result = await emit("before_agent_start", {
+      systemPrompt: ["base prompt", "earlier handler text"],
+    });
 
-    await emit("before_agent_start", event);
-
-    const appended = event.systemPromptOptions.appendSystemPrompt;
-    assert.match(appended, /earlier handler text/);
-    assert.match(appended, /memory-policy/);
-    assert.ok(
-      appended.indexOf("earlier handler text") < appended.indexOf("memory-policy"),
-      "the policy goes after earlier contributions",
-    );
+    const text = result.systemPrompt.join("\n");
+    assert.match(text, /earlier handler text/);
+    assert.match(text, /memory-policy/);
+    assert.ok(text.indexOf("earlier handler text") < text.indexOf("memory-policy"));
   });
 
-  it("reaches the 0.80.x session through the returned prompt, not the options object", async () => {
-    await registerWith();
-    const options = legacyOptions();
-    const event = { systemPrompt: "base prompt", systemPromptOptions: options };
-
-    const result = await emit("before_agent_start", event);
-
-    // 0.80.x-0.85.x apply `result.systemPrompt` or reset to the base prompt
-    // (agent-session.js); the options object is never rendered, and it is the one
-    // `ctx.getSystemPromptOptions()` hands to other extensions.
-    const applied = result?.systemPrompt ?? event.systemPrompt;
-    assert.match(applied, /memory-policy/, "the policy must reach a prompt the session applies");
-    assert.equal(options.appendSystemPrompt, "", "a legacy event must not accumulate into the exposed options");
-  });
-
-  it("keeps the replacement path when the event carries no options at all", async () => {
-    await registerWith();
-    const result = await emit("before_agent_start", { systemPrompt: "base prompt" });
-
-    assert.match(result.systemPrompt, /base prompt/);
-    assert.match(result.systemPrompt, /memory-policy/);
-  });
-
-  it("leaves the options untouched when there is no context to inject", async () => {
+  it("returns undefined when there is no context to inject", async () => {
     await registerWith({ memoryPolicyStyle: "none" });
-    const options = structuredOptions();
-    const snapshot = structuredClone(options);
-    const event = { systemPrompt: "base prompt", systemPromptOptions: options };
+    const event = { systemPrompt: ["base prompt"] };
 
     const result = await emit("before_agent_start", event);
 
     assert.equal(result, undefined);
-    assert.deepEqual(event.systemPromptOptions, snapshot);
+    assert.deepStrictEqual(event.systemPrompt, ["base prompt"]);
   });
 
   it("keeps the legacy system prompt frozen when a review reads a failure written by another store", async () => {
@@ -207,12 +137,11 @@ describe("before_agent_start prompt injection", () => {
       return { code: 0, stdout: "", stderr: "" };
     });
     await emit("session_start");
-    const beforePrompt = await emit("before_agent_start", { systemPrompt: "base prompt" });
-    assert.match(beforePrompt.systemPrompt, /frozen memory fact/);
-    assert.doesNotMatch(beforePrompt.systemPrompt, /lesson written after load/);
+    const beforePrompt = await emit("before_agent_start", { systemPrompt: ["base prompt"] });
+    const beforeText = beforePrompt.systemPrompt.join("\n");
+    assert.match(beforeText, /frozen memory fact/);
+    assert.doesNotMatch(beforeText, /lesson written after load/);
 
-    // Static imports would evaluate paths.ts before PI_CODING_AGENT_DIR points
-    // at this test's temporary agent root.
     const { MemoryStore } = await import("../src/store/memory-store.js");
     const { loadConfig } = await import("../src/config.js");
     const writerConfig = { ...loadConfig(path.join(root, "hermes-memory-config.json")), memoryDir: globalDir };
@@ -234,9 +163,9 @@ describe("before_agent_start prompt injection", () => {
     await reviewChildStarted.promise;
     assert.ok(execCalls > 0, "review should reach the subprocess fallback");
 
-    const afterPrompt = await emit("before_agent_start", { systemPrompt: "base prompt" });
+    const afterPrompt = await emit("before_agent_start", { systemPrompt: ["base prompt"] });
 
-    assert.equal(afterPrompt.systemPrompt, beforePrompt.systemPrompt);
+    assert.deepStrictEqual(afterPrompt.systemPrompt, beforePrompt.systemPrompt);
     await emit("session_shutdown");
     await fs.rm(path.join(globalDir, "MEMORY.md"), { force: true });
     await fs.rm(path.join(globalDir, "failures.md"), { force: true });

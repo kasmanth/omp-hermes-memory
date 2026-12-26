@@ -12,7 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import { collectMessageParts } from "./message-parts.ts";
 import { projectUserMessage } from "../user-message.ts";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { MemoryStore } from "../store/memory-store.ts";
 import { DatabaseManager } from "../store/db.ts";
 import {
@@ -151,7 +151,7 @@ export function setupCorrectionDetector(
     const ready = yield* Effect.result(
       Effect.tryPromise({
         try: async () => {
-          await deps.ensureMemoryReady?.(ctx, ctx.signal);
+          await deps.ensureMemoryReady?.(ctx, undefined);
         },
         catch: error => error,
       }),
@@ -216,9 +216,8 @@ export function setupCorrectionDetector(
                 buildMemoryTargetRoutingGuidance(activeProjectStore !== null),
               ].join("\n"),
               userPrompt: promptBody.join("\n"),
-              config,
-              timeoutMs: 30000,
-              signal: ctx.signal,
+               config,
+               timeoutMs: 30000,
             },
             dbManager,
             activeProjectName,
@@ -242,10 +241,9 @@ export function setupCorrectionDetector(
       ].join("\n");
       const result = yield* Effect.tryPromise({
         try: () => execChildPrompt(pi, subprocessPrompt, config, {
-          cwd: ctx.cwd,
-          model: resolveChildPiModel(ctx.model),
-          signal: ctx.signal,
-          timeoutMs: 30000,
+           cwd: ctx.cwd,
+           model: resolveChildPiModel(ctx.model),
+           timeoutMs: 30000,
         }),
         catch: error => error,
       });

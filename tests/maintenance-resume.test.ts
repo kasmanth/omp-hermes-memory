@@ -74,7 +74,7 @@ if (process.send && process.argv[2] === 'resume-pane') {
       writeFileSync(join(dir, `${id}.jsonl`), entries.map(entry => JSON.stringify(entry)).join('\n') + '\n');
     }
     for (let n = 0; n < 396; n++) session(`warm-${n}`, 'already indexed');
-    const db = new DatabaseManager(join(root, 'pi-hermes-memory'));
+    const db = new DatabaseManager(join(root, 'omp-hermes-memory'));
     try {
       assert.equal(indexAllSessions(db, join(root, 'sessions')).sessionsIndexed, 396);
     } finally { db.close(); }

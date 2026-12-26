@@ -24,7 +24,7 @@ import {
   DEFAULT_FAILURE_INJECTION_MAX_ENTRIES,
   DEFAULT_SESSION_RETENTION_DAYS,
 } from "./constants.ts";
-import { AGENT_ROOT, normalizeConfiguredMemoryDir, normalizeProjectsMemoryDir } from "./paths.ts";
+import { OMP_CONFIG_PATH, normalizeConfiguredMemoryDir, normalizeProjectsMemoryDir } from "./paths.ts";
 
 const MEMORY_OVERFLOW_STRATEGIES: readonly MemoryOverflowStrategy[] = ["auto-consolidate", "reject", "fifo-evict"];
 const SESSION_SEARCH_VARIANTS: readonly SessionSearchVariant[] = ["legacy", "anchors"];
@@ -122,6 +122,7 @@ const DEFAULT_CONFIG: MemoryConfig = {
   nudgeToolCalls: DEFAULT_NUDGE_TOOL_CALLS,
   standingInstructionsEnabled: true,
   skillsEnabled: true,
+  skillToolEnabled: true,
   projectSkillsLocation: "home",
   projectsMemoryDir: DEFAULT_PROJECTS_MEMORY_DIR,
   sessionSearch: { variant: "legacy" },
@@ -129,17 +130,20 @@ const DEFAULT_CONFIG: MemoryConfig = {
   sessionRetentionDays: DEFAULT_SESSION_RETENTION_DAYS,
   sessionIndexExclude: [],
   userMessageCustomTypes: [],
+  storage: { backend: "local" },
 };
 
-export const DEFAULT_CONFIG_PATH = path.join(
-  AGENT_ROOT,
-  "hermes-memory-config.json",
-);
+export const DEFAULT_CONFIG_PATH = OMP_CONFIG_PATH;
+const LEGACY_CONFIG_PATH = path.join(path.dirname(OMP_CONFIG_PATH), "..", "hermes-memory-config.json");
 
 export function loadConfig(configPath = DEFAULT_CONFIG_PATH): MemoryConfig {
+  const candidates = configPath === DEFAULT_CONFIG_PATH
+    ? [OMP_CONFIG_PATH, LEGACY_CONFIG_PATH]
+    : [configPath];
+  const resolvedPath = candidates.find((candidate) => fs.existsSync(candidate)) ?? configPath;
   try {
-    if (fs.existsSync(configPath)) {
-      const raw = fs.readFileSync(configPath, "utf-8");
+    if (fs.existsSync(resolvedPath)) {
+      const raw = fs.readFileSync(resolvedPath, "utf-8");
       const parsed = JSON.parse(raw);
       // Merge: override defaults with user config
       const config: MemoryConfig = { ...DEFAULT_CONFIG };
@@ -256,6 +260,7 @@ export function loadConfig(configPath = DEFAULT_CONFIG_PATH): MemoryConfig {
       }
       if (typeof parsed.standingInstructionsEnabled === "boolean") config.standingInstructionsEnabled = parsed.standingInstructionsEnabled;
       if (typeof parsed.skillsEnabled === "boolean") config.skillsEnabled = parsed.skillsEnabled;
+      if (typeof parsed.skillToolEnabled === "boolean") config.skillToolEnabled = parsed.skillToolEnabled;
       const customTypes: unknown = parsed.userMessageCustomTypes;
       if (isStringArray(customTypes)) {
         config.userMessageCustomTypes = [...new Set(customTypes.filter(type => type.trim().length > 0))].sort();
@@ -306,6 +311,39 @@ export function loadConfig(configPath = DEFAULT_CONFIG_PATH): MemoryConfig {
       if (isStringArray((parsed as Record<string, unknown>).fallbackModels)) {
         const cleaned = ((parsed as Record<string, unknown>).fallbackModels as string[]).map((s: string) => s.trim()).filter(Boolean);
         if (cleaned.length > 0) config.llmFallbackModels = [...new Set([...(config.llmFallbackModels ?? []), ...cleaned])];
+      }
+      if (typeof parsed.storage === "object" && parsed.storage !== null && !Array.isArray(parsed.storage)) {
+        if (parsed.storage.backend === "local") {
+          config.storage = { backend: "local" };
+        } else if (
+          parsed.storage.backend === "s3"
+          && typeof parsed.storage.s3 === "object"
+          && parsed.storage.s3 !== null
+          && !Array.isArray(parsed.storage.s3)
+        ) {
+          const s3 = parsed.storage.s3;
+          const endpoint = typeof s3.endpoint === "string" ? s3.endpoint.trim() : "";
+          const accessKey = typeof s3.access_key === "string" ? s3.access_key.trim() : "";
+          const secretKey = typeof s3.secret_key === "string" ? s3.secret_key.trim() : "";
+          const bucket = typeof s3.bucket === "string" ? s3.bucket.trim() : "";
+          const pathValue = typeof s3.path === "string" ? s3.path.trim() : undefined;
+          const region = typeof s3.region === "string" ? s3.region.trim() : "";
+          if (endpoint && accessKey && secretKey && bucket && pathValue !== undefined) {
+            config.storage = {
+              backend: "s3",
+              s3: {
+                endpoint,
+                accessKey,
+                secretKey,
+                bucket,
+                path: pathValue,
+                ...(region ? { region } : {}),
+                ...(typeof s3.forcePathStyle === "boolean" ? { forcePathStyle: s3.forcePathStyle } : {}),
+                ...(typeof s3.local_cache === "boolean" ? { localCache: s3.local_cache } : {}),
+              },
+            };
+          }
+        }
       }
       if (isThinkingLevel(parsed.llmThinkingOverride)) config.llmThinkingOverride = parsed.llmThinkingOverride;
       if (isStringArray(parsed.childExtensionPaths)) {

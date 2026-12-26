@@ -1,27 +1,26 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" alt="Pi Hermes Memory" width="96" height="96">
+<img src="docs/images/logo.svg" alt="OMP Hermes Memory" width="96" height="96">
 
-# Pi Hermes Memory
+# OMP Hermes Memory
 
-**Persistent memory, session search and reusable skills for the Pi coding agent**
+**Persistent memory, session search and reusable skills for Oh My Pi**
 
-[![omp status](https://omppackages.com/badge/pi-hermes-memory.svg)](https://omppackages.com/packages/pi-hermes-memory)
-[![CI](https://github.com/chandra447/pi-hermes-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/chandra447/pi-hermes-memory/actions/workflows/ci.yml)
-
-**[Documentation](https://chandra447.github.io/pi-hermes-memory/)** · [Getting started](https://chandra447.github.io/pi-hermes-memory/getting-started/) · [How it works](https://chandra447.github.io/pi-hermes-memory/architecture/) · [Benchmarks](https://chandra447.github.io/pi-hermes-memory/performance/) · [Contributing](https://chandra447.github.io/pi-hermes-memory/contributing/)
+Forked from [chandra447/pi-hermes-memory](https://github.com/chandra447/pi-hermes-memory) and synced with upstream **v0.14.2**.
 
 </div>
 
-Pi forgets everything when a session ends. This extension keeps project decisions, preferences and hard-won fixes in local Markdown files, indexes them with your past conversations in SQLite, and lets the agent search them in later sessions.
+Oh My Pi forgets everything when a session ends. This extension keeps project decisions, preferences and hard-won fixes in local Markdown files, indexes them with your past conversations in SQLite, and lets the agent search them in later sessions.
+
+OMP defaults: agent root `~/.omp/agent`, memory root `~/.omp/agent/omp-hermes-memory`, session index `~/.omp/agent/sessions`. Set `PI_CODING_AGENT_DIR` or `PI_CONFIG_DIR` to override them. S3-compatible storage is supported through `storage.backend = "s3"`.
 
 ## Quick start
 
 ```bash
-pi install npm:pi-hermes-memory
+omp plugin install github:kasmanth/omp-hermes-memory
 ```
 
-Then, inside Pi:
+Then, inside Oh My Pi:
 
 ```text
 /memory-maintenance      # check background indexing and consolidation
@@ -29,7 +28,7 @@ Then, inside Pi:
 /learn-memory-tool       # a short tour of the memory tools
 ```
 
-Ask the agent to remember something, start a new session and ask for it back. Requires Node 22.19 or newer, or Bun. See [Getting started](https://chandra447.github.io/pi-hermes-memory/getting-started/) for DeepSeek Harness, upgrades and local development installs.
+Ask the agent to remember something, start a new session and ask for it back. Requires OMP 19.8.14 or newer. The upstream [documentation](https://chandra447.github.io/pi-hermes-memory/) applies with OMP's paths and `omp` CLI substituted for Pi's.
 
 ## What you get
 
@@ -40,7 +39,7 @@ Ask the agent to remember something, start a new session and ask for it back. Re
 | 📚 **Skills** | Reusable procedures stored as Pi-native `SKILL.md` files. [Guide](https://chandra447.github.io/pi-hermes-memory/skills/) |
 | ⚡ **Background learning** | Periodic review, correction detection and consolidation of oversized stores. [Guide](https://chandra447.github.io/pi-hermes-memory/learning/) |
 | 🛡️ **Content scanning** | Secrets and prompt-injection patterns are blocked before anything is stored. [Storage and privacy](https://chandra447.github.io/pi-hermes-memory/storage/) |
-| 💾 **Local only** | Everything lives under `~/.pi/agent/`. Nothing is sent anywhere except the model calls Pi already makes. |
+| 💾 **Local storage** | Everything lives under `~/.omp/agent/`. Nothing is sent anywhere except the model calls OMP already makes. Optional S3-compatible storage is available. |
 
 All commands and settings are in the [command reference](https://chandra447.github.io/pi-hermes-memory/commands/) and [configuration reference](https://chandra447.github.io/pi-hermes-memory/configuration/).
 

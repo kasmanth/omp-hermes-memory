@@ -3,10 +3,15 @@ import * as path from "node:path";
 import { DEFAULT_PROJECTS_MEMORY_DIR } from "./constants.ts";
 
 export const AGENT_ROOT = resolveAgentRoot();
+export const HERMES_MEMORY_DIR_NAME = "omp-hermes-memory";
+export const OMP_CONFIG_PATH = path.join(AGENT_ROOT, HERMES_MEMORY_DIR_NAME, "omp-hermes-memory.json");
+export const OMP_SESSIONS_DIR = path.join(AGENT_ROOT, "sessions");
 
 export function resolveAgentRoot(env: Record<string, string | undefined> = process.env): string {
-  const configured = env.PI_CODING_AGENT_DIR?.trim();
-  return configured ? path.resolve(expandHome(configured)) : path.join(os.homedir(), ".pi", "agent");
+  const agentOverride = env.PI_CODING_AGENT_DIR?.trim();
+  if (agentOverride) return path.resolve(expandHome(agentOverride));
+  const configDirName = env.PI_CONFIG_DIR?.trim() || ".omp";
+  return path.join(os.homedir(), configDirName, "agent");
 }
 
 export function expandHome(input: string): string {
@@ -59,4 +64,12 @@ export function normalizeProjectsMemoryDir(input: string): string | undefined {
 export function resolveProjectsRoot(projectsMemoryDir = DEFAULT_PROJECTS_MEMORY_DIR): string {
   const normalized = normalizeProjectsMemoryDir(projectsMemoryDir) ?? DEFAULT_PROJECTS_MEMORY_DIR;
   return path.join(AGENT_ROOT, normalized);
+}
+
+export function resolvePreferredSessionDir(): string {
+  return OMP_SESSIONS_DIR;
+}
+
+export function resolveAllSessionDirs(): string[] {
+  return [OMP_SESSIONS_DIR];
 }
