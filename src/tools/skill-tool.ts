@@ -64,7 +64,7 @@ const SKILL_TOOL_PARAMETERS = Type.Object({
   })),
   skill_id: Type.Optional(SKILL_ID_PARAM),
   description: Type.Optional(Type.String({
-    description: "Discovery-only summary of what the skill does and when to use it. Include the trigger signals a user would actually type (error strings, symptoms, phrasings) — Pi indexes skills by this field alone. Required for create; optional for update/edit; max 1024 chars.",
+    description: "Discovery-only summary of what the skill does and when to use it. Include the trigger signals a user would actually type (error strings, symptoms, phrasings) — OMP indexes skills by this field alone. Required for create; optional for update/edit; max 1024 chars.",
   })),
   scope: Type.Optional(Type.Union([Type.Literal("global"), Type.Literal("project")], {
     description: "Required for create. Use 'global' for portable procedures and 'project' for repo-specific workflows.",
@@ -76,7 +76,7 @@ const SKILL_TOOL_PARAMETERS = Type.Object({
     description: "Raw markdown body for create/update/edit, or Markdown section body for patch. Prefer structured fields over free-form content when possible. For patch, JSON arrays are auto-coerced for list sections; JSON objects are rejected.",
   })),
   when_to_use: Type.Optional(Type.String({
-    description: "Structured create/update/edit field, or structured patch body when section is 'When to Use'. Renders into the skill body only — it does not participate in Pi's skill index, so discoverable trigger signals belong in 'description'.",
+    description: "Structured create/update/edit field, or structured patch body when section is 'When to Use'. Renders into the skill body only — it does not participate in OMP's skill index, so discoverable trigger signals belong in 'description'.",
   })),
   procedure_steps: Type.Optional(Type.Array(Type.String(), {
     description: "Structured create/update/edit field, or structured patch body when section is 'Procedure'. Ordered concrete steps.",

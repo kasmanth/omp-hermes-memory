@@ -4,8 +4,22 @@ import { DEFAULT_PROJECTS_MEMORY_DIR } from "./constants.ts";
 
 export const AGENT_ROOT = resolveAgentRoot();
 export const HERMES_MEMORY_DIR_NAME = "omp-hermes-memory";
+export const LEGACY_PI_MEMORY_DIR_NAME = "pi-hermes-memory";
 export const OMP_CONFIG_PATH = path.join(AGENT_ROOT, HERMES_MEMORY_DIR_NAME, "omp-hermes-memory.json");
 export const OMP_SESSIONS_DIR = path.join(AGENT_ROOT, "sessions");
+
+/** Legacy upstream/Pi agent root used only as a one-time data migration source. */
+export function resolveLegacyPiAgentRoot(): string {
+  return path.join(os.homedir(), ".pi", "agent");
+}
+
+export function resolveLegacyPiMemoryDir(): string {
+  return path.join(resolveLegacyPiAgentRoot(), LEGACY_PI_MEMORY_DIR_NAME);
+}
+
+export function resolveLegacyPiConfigPath(): string {
+  return path.join(resolveLegacyPiAgentRoot(), "hermes-memory-config.json");
+}
 
 export function resolveAgentRoot(env: Record<string, string | undefined> = process.env): string {
   const agentOverride = env.PI_CODING_AGENT_DIR?.trim();

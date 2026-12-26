@@ -7,20 +7,17 @@
  * shell runner made the suite unrunnable for Windows contributors even though
  * the extension itself supports Windows.
  *
- * One process per test file, same as the shell runner: `node:test` hangs when
- * many files share a single process.
+ * OMP runs on Bun, so each test file runs under Bun in its own process.
  */
 import { spawn } from "node:child_process";
 import { existsSync, globSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TESTS_DIR = join(root, "tests");
-// Spawn the tsx CLI through node directly: Windows refuses to spawn .cmd shims
-// without `shell: true` (EINVAL), and shell mode would reintroduce quoting bugs.
-const TSX_CLI = join(root, "node_modules", "tsx", "dist", "cli.mjs");
+const BUN_BIN = process.env.BUN_BIN || "bun";
 const DEFAULT_TIMEOUT_SECONDS = "120";
 // setTimeout overflows above this and fires immediately. A timeout past it is
 // almost certainly a typo (e.g. milliseconds passed as seconds), not a request
@@ -40,18 +37,13 @@ if (!Number.isFinite(TIMEOUT_MS) || TIMEOUT_MS > MAX_TIMER_MS) {
   process.exit(2);
 }
 
-for (const [label, target] of [
-  ["tests directory", TESTS_DIR],
-  ["tsx CLI", TSX_CLI],
-]) {
-  if (existsSync(target)) continue;
-  console.error(`Cannot run the suite: missing ${label} at ${target}. Run \`npm install\` first.`);
+if (!existsSync(TESTS_DIR)) {
+  console.error(`Cannot run the suite: missing tests directory at ${TESTS_DIR}. Run \`npm install\` first.`);
   process.exit(2);
 }
 
-// Keep child processes on the same Node install after replacing HOME.
-const baseEnv = { ...process.env, PATH: `${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ""}` };
-const sandbox = mkdtempSync(join(tmpdir(), "pi-hermes-tests-"));
+const baseEnv = { ...process.env };
+const sandbox = mkdtempSync(join(tmpdir(), "omp-hermes-tests-"));
 let cleanedUp = false;
 
 function cleanupSandbox() {
@@ -67,10 +59,9 @@ function cleanupSandbox() {
 /**
  * Kill the child and anything it spawned.
  *
- * On POSIX the child is the tsx CLI, and the real `node --test` process (plus
- * its isolation worker) are its descendants, so signalling the child alone
- * leaves the test running: the whole process group the detached spawn created
- * has to be signalled, which is what `timeout --kill-after` used to do. Windows
+ * On POSIX the child is the Bun test process and its descendants run in the
+ * same process group; signalling the child alone can leave descendants alive,
+ * so the whole group the detached spawn created has to be signalled. Windows
  * has no process groups; `taskkill /T` walks the tree instead.
  */
 function killTree(child) {
@@ -151,7 +142,7 @@ process.on("SIGHUP", interrupt);
 
 function runTestFile(file, env) {
   const { promise, resolve } = Promise.withResolvers();
-  const child = spawn(process.execPath, [TSX_CLI, "--test", file], {
+  const child = spawn(BUN_BIN, ["test", file], {
     cwd: root,
     env,
     stdio: "inherit",
@@ -201,8 +192,8 @@ try {
     const overrides = {
       HOME: home,
       USERPROFILE: home,
-      PI_CODING_AGENT_DIR: join(home, ".pi", "agent"),
-      PI_CODING_AGENT_SESSION_DIR: join(home, ".pi", "agent", "sessions"),
+      PI_CODING_AGENT_DIR: join(home, ".omp", "agent"),
+      PI_CODING_AGENT_SESSION_DIR: join(home, ".omp", "agent", "sessions"),
     };
     const env = { ...baseEnv };
     if (process.platform === "win32") {

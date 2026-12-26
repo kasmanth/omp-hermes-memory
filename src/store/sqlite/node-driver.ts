@@ -71,7 +71,7 @@ function isSqliteExperimentalWarning(warning: string | Error, type: unknown): bo
 
 /**
  * Load `node:sqlite` once. Node 22 prints an ExperimentalWarning to stderr on
- * the first load, which lands in Pi's TUI; only that warning is dropped, and
+ * the first load, which lands in OMP's TUI; only that warning is dropped, and
  * only while the module loads.
  */
 function loadNodeSqlite(): NodeSqliteModule {

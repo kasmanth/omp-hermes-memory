@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { it } from 'node:test';
-import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI } from '@oh-my-pi/pi-coding-agent/extensibility/extensions/types';
 
 it('reload drops idle lock connections only after the last SDK session ends', async t => {
   const root = await mkdtemp(join(tmpdir(), 'pi-lock-reload-'));
@@ -20,7 +20,7 @@ it('reload drops idle lock connections only after the last SDK session ends', as
   // The extension captures PI_CODING_AGENT_DIR at import time. Bind it to the disposable root first.
   const { default: register } = await import('../../src/index.js');
   const { AtomicLockCoordinator } = await import('../../src/store/atomic-lock-coordinator.js');
-  const db = join(root, '.pi-hermes-locks.sqlite');
+  const db = join(root, '.omp-hermes-locks.sqlite');
   const ctx = { cwd: root, hasUI: false, sessionManager: { getBranch: () => [], getSessionFile: () => undefined } };
   async function start() {
     type Handler = (event: object, context: typeof ctx) => unknown;

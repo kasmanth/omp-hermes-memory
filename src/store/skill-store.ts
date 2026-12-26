@@ -1,10 +1,10 @@
 /**
- * SkillStore — procedural memory stored as Pi-native skills.
+ * SkillStore — procedural memory stored as OMP-native skills.
  *
- * Global skills live in ~/.pi/agent/pi-hermes-memory/skills/<slug>/SKILL.md.
- * Project skills live in ~/.pi/agent/<projectsMemoryDir>/<project>/skills/<slug>/SKILL.md,
+ * Global skills live in ~/.omp/agent/omp-hermes-memory/skills/<slug>/SKILL.md.
+ * Project skills live in ~/.omp/agent/<projectsMemoryDir>/<project>/skills/<slug>/SKILL.md,
  * or in <worktreeTop>/.agents/skills/<slug>/SKILL.md when projectSkillsLocation
- * is "repo" (read and written only while Pi trusts the project).
+ * is "repo" (read and written only while OMP trusts the project).
  */
 
 import * as fs from "node:fs/promises";
@@ -31,9 +31,9 @@ import type { SkillDocument, SkillIndex, SkillResult, SkillScope } from "../type
 import { AGENT_ROOT, HERMES_MEMORY_DIR_NAME } from "../paths.ts";
 
 interface SkillStoreOptions {
-  /** Where this extension writes global skills. Never Pi's own root. */
+  /** Where this extension writes global skills. Never OMP's own root. */
   globalSkillsDir?: string;
-  /** Pi's global skills root, consulted read-only to refuse shadowed writes. */
+  /** OMP's global skills root, consulted read-only to refuse shadowed writes. */
   piGlobalSkillsDir?: string;
   projectSkillsDir?: string | null;
   /** Additional project read roots scanned after the write root (e.g. the home store in repo mode). */
@@ -66,14 +66,14 @@ export interface ProjectContextOptions {
   rootLabels?: Record<string, string>;
   /**
    * Whether `ensureDiscoveredRoots` may create the write root at session start.
-   * False for the repo root: its mere existence makes Pi ask to trust the
+   * False for the repo root: its mere existence makes OMP ask to trust the
    * project, and an empty `<repo>/.agents/skills` gives the user nothing to trust.
    */
   createWriteRootOnStart?: boolean;
   /**
    * Repo mode only (the write root is the repo's `.agents/skills`): the worktree
-   * top writes must stay inside, and whether Pi has trusted the project. A
-   * project Pi has not trusted may not be written at all, because the skills
+   * top writes must stay inside, and whether OMP has trusted the project. A
+   * project OMP has not trusted may not be written at all, because the skills
    * would neither load nor be approved by the user — and the repo root is
    * withheld from reads too, so its skills cannot reach the model through
    * `skill_manage` view/list or `/skills` either.
@@ -299,8 +299,8 @@ export class SkillStore {
   }
 
   /**
-   * Pi's own global skills root. Read-only from here: we never create, patch,
-   * or delete inside it. It is consulted solely to refuse writes that Pi would
+   * OMP's own global skills root. Read-only from here: we never create, patch,
+   * or delete inside it. It is consulted solely to refuse writes that OMP would
    * silently shadow (see `findShadowingPiGlobalSkill`).
    */
   getPiGlobalSkillsDir(): string {
@@ -512,12 +512,12 @@ export class SkillStore {
   }
 
   /**
-   * Is `slug` already claimed by a skill in Pi's own global root?
+   * Is `slug` already claimed by a skill in OMP's own global root?
    *
-   * Pi keys skills by name, first-loaded wins, and `~/.pi/agent/skills/` is
+   * OMP keys skills by name, first-loaded wins, and `~/.omp/agent/skills/` is
    * auto-discovered at higher precedence than anything an extension contributes
    * via `resources_discover`. A global skill we write under a name that also
-   * exists there is never the copy Pi loads, so the write succeeds on disk and
+   * exists there is never the copy OMP loads, so the write succeeds on disk and
    * changes nothing about the agent's behaviour — silent write-loss (#125).
    *
    * Callers refuse the write and name both paths instead, which makes the
@@ -577,7 +577,7 @@ export class SkillStore {
     const skillId = buildSkillId(resolvedScope, slug, this.projectName);
 
     // In repo mode the write root is the repository's own `.agents/skills`, and
-    // Pi loads it only after the project is trusted. Writing without trust
+    // OMP loads it only after the project is trusted. Writing without trust
     // would create a skill the agent never sees, so refuse before acquiring a
     // lock or touching the repository.
     const untrusted = resolvedScope === "project" ? this.untrustedRepoRefusal() : null;
@@ -624,8 +624,8 @@ export class SkillStore {
           if (shadowedBy) {
             return {
               success: false,
-              error: `Pi already loads a global skill named '${slug}' from ${shadowedBy}. `
-                + `Pi keys skills by name and loads its own root first, so a skill written to `
+              error: `OMP already loads a global skill named '${slug}' from ${shadowedBy}. `
+                + `OMP keys skills by name and loads its own root first, so a skill written to `
                 + `${path.join(this.globalSkillsDir, slug, "SKILL.md")} would never be the copy in effect. `
                 + `Choose a different name, or edit ${shadowedBy} directly.`,
               conflictType: "name-collision",
@@ -1202,7 +1202,7 @@ export class SkillStore {
     }
 
     if ((!scope || scope === "project") && this.projectName) {
-      // An untrusted repo root is withheld from reads as well as writes: Pi
+      // An untrusted repo root is withheld from reads as well as writes: OMP
       // would not load its skills, so listing or viewing them through the
       // store would hand the model repository content the user never
       // approved. Same trust source as the write gate (`repoWriteRoot`).
@@ -1491,7 +1491,7 @@ export class SkillStore {
   }
 
   /**
-   * Whether the repo write root is withheld because Pi has not trusted the
+   * Whether the repo write root is withheld because OMP has not trusted the
    * project. The single trust notion shared by the write gate and the read
    * gate in `collectLocations`.
    */
@@ -1502,15 +1502,15 @@ export class SkillStore {
   /**
    * Why a repo-mode write is refused, or null when it may proceed.
    *
-   * Pi loads a project's `.agents/skills` only after the project is trusted.
+   * OMP loads a project's `.agents/skills` only after the project is trusted.
    * Writing without trust would produce a skill the agent never sees (the same
    * silent write-loss the shadowing guard refuses elsewhere), so the write fails
    * with an actionable error instead of quietly landing in the home store.
    */
   private untrustedRepoRefusal(): string | null {
     if (!this.repoRootUntrusted()) return null;
-    return `Refusing to write to ${this.projectSkillsDir}: Pi has not trusted this project, so a skill saved there would not load. `
-      + `Trust the project (Pi asks on launch, /trust saves the answer) or set projectSkillsLocation to "home".`;
+    return `Refusing to write to ${this.projectSkillsDir}: OMP has not trusted this project, so a skill saved there would not load. `
+      + `Trust the project (OMP asks on launch, /trust saves the answer) or set projectSkillsLocation to "home".`;
   }
 
   /** Refusal for mutating a file that already lives in the repo write root. */

@@ -25,7 +25,7 @@ import {
   readConsolidationCheckpoint,
   writeConsolidationCheckpoint,
 } from "../../src/store/consolidation-state.js";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { addMemory, recordSearchHits } from "../../src/store/sqlite-memory-store.js";
 import {
   DEFAULT_CONSOLIDATION_CHUNK_CHARS,

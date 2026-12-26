@@ -6,7 +6,7 @@ import { AtomicLockCoordinator } from "../../src/store/atomic-lock-coordinator.j
  *
  * On Windows an open SQLite file cannot be unlinked, so a teardown that only
  * calls `fs.rm` fails with `EBUSY: resource busy or locked` on
- * `.pi-hermes-locks.sqlite`. The shared coordinator pins that connection for
+ * `.omp-hermes-locks.sqlite`. The shared coordinator pins that connection for
  * its lifetime, so the handle has to be dropped explicitly.
  */
 export function releaseMemoryLockHandles(): void {

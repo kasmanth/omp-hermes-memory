@@ -628,7 +628,7 @@ export function reconcileMarkdownMemoryScope(
       // DEGRADED result so the caller can surface the /memory-sync-markdown
       // repair guidance to the user.
       const detail = err instanceof Error ? err.message : String(err);
-      console.warn(`[pi-hermes-memory] FTS5 search index error during markdown sync (search may be stale; run /memory-sync-markdown): ${detail}`);
+      console.warn(`[omp-hermes-memory] FTS5 search index error during markdown sync (search may be stale; run /memory-sync-markdown): ${detail}`);
       return { inserted: 0, existing: 0, removed: 0, degraded: true, degradedReason: detail };
     }
     throw err;

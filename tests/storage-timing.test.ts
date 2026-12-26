@@ -21,9 +21,9 @@ it("times the whole operation and reports only allowlisted names and outcomes", 
   await assert.rejects(measureStorageTool("private", fail, silent), e => e === error);
   await assert.rejects(measureStorageTool("memory_add", fail, { ...silent, enabled: false }), e => e === error);
   assert.deepEqual(lines, [
-    "[pi-hermes-memory timing] storage.memory_search.success: 12ms",
-    "[pi-hermes-memory timing] storage.memory_search.failure: 12ms",
-    "[pi-hermes-memory timing] storage.memory_add.failure: 0ms",
+    "[omp-hermes-memory timing] storage.memory_search.success: 12ms",
+    "[omp-hermes-memory timing] storage.memory_search.failure: 12ms",
+    "[omp-hermes-memory timing] storage.memory_add.failure: 0ms",
   ]);
   const broken = { ...options, log: () => { throw new Error("closed"); } };
   await assert.rejects(measureStorageTool("memory_remove", fail, broken), e => e === error);

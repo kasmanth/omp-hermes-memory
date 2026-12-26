@@ -60,7 +60,7 @@ describe("markdown mutation lock", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "markdown-lock-teardown-"));
     const filePath = path.join(tmpDir, "memory", "MEMORY.md");
     const identity = await canonicalMarkdownIdentity(filePath);
-    const dbPath = path.join(path.dirname(path.dirname(identity)), ".pi-hermes-locks.sqlite");
+    const dbPath = path.join(path.dirname(path.dirname(identity)), ".omp-hermes-locks.sqlite");
     const releaseSession = AtomicLockCoordinator.registerSession();
     let holder: AtomicLockLease | undefined;
 

@@ -105,7 +105,7 @@ describe('Corruption recovery during markdown sync', () => {
     } finally {
       try { dbManager.close(); } catch { /* best effort */ }
       // Best-effort: on Windows the shared AtomicLockCoordinator keeps
-      // .pi-hermes-locks.sqlite open, so the directory may not be removable.
+      // .omp-hermes-locks.sqlite open, so the directory may not be removable.
       try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* OS cleans temp eventually */ }
     }
   });

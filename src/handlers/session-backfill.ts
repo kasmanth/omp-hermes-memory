@@ -135,7 +135,7 @@ function reportPreStartPause(onProgress: ReportProgress | undefined): void {
 }
 
 /**
- * Schedule a best-effort, bounded incremental backfill of unindexed Pi sessions.
+ * Schedule a best-effort, bounded incremental backfill of unindexed OMP sessions.
  *
  * Discovery, eligibility checks and imports are deferred with setTimeout(0) so
  * session_start resolves first. All preflight work runs in the deferred task.

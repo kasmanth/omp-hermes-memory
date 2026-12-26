@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Measure extension load time through Pi's real jiti loader, each run in a fresh
-// process. Usage: node scripts/benchmark-pi-loader.mjs <repoDir> [runs]
+// Measure extension load time through OMP's real loader, each run in a fresh
+// process. Usage: bun scripts/benchmark-pi-loader.mjs <repoDir> [runs]
 // Prints JSON: { repo, entry, runs, samples, loadMs: { median, min, max }, errors }.
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
@@ -14,13 +14,13 @@ const self = fileURLToPath(import.meta.url);
 function findPiPackage(repoDir) {
   let dir = repoDir;
   for (;;) {
-    const candidate = join(dir, "node_modules", "@earendil-works", "pi-coding-agent", "package.json");
+    const candidate = join(dir, "node_modules", "@oh-my-pi", "pi-coding-agent", "package.json");
     if (existsSync(candidate)) return dirname(candidate);
     const parent = dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
-  throw new Error(`@earendil-works/pi-coding-agent not found in node_modules above ${repoDir}`);
+  throw new Error(`@oh-my-pi/pi-coding-agent not found in node_modules above ${repoDir}`);
 }
 
 function resolveLoader(repoDir) {
@@ -30,7 +30,7 @@ function resolveLoader(repoDir) {
     ? (pkg.exports["."].import ?? pkg.main)
     : (pkg.exports?.["."] ?? pkg.main ?? "./dist/index.js");
   const pkgEntry = resolve(pkgDir, rel);
-  const loader = join(dirname(pkgEntry), "core", "extensions", "loader.js");
+  const loader = join(dirname(pkgEntry), "extensibility", "extensions", "loader.ts");
   return { pkgEntry, loader };
 }
 
@@ -70,7 +70,7 @@ if (process.env.BENCH_PI_LOADER_CHILD === "1") {
   try {
     resolveLoader(repoDir);
   } catch (error) {
-    console.error(`Cannot resolve @earendil-works/pi-coding-agent from ${repoDir}: ${error.message}`);
+    console.error(`Cannot resolve @oh-my-pi/pi-coding-agent from ${repoDir}: ${error.message}`);
     process.exit(1);
   }
   const samples = [];

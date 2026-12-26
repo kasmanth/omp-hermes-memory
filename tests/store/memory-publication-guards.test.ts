@@ -144,7 +144,7 @@ describe("memory publication guardrails", { concurrency: 1 }, () => {
       const conflict = await store.add("memory", `${TEST_MARKER} conflict entry`);
 
       for (const line of logged) {
-        assert.match(line, /^\[pi-hermes-memory timing\] [^:]+: \d+ms$/);
+        assert.match(line, /^\[omp-hermes-memory timing\] [^:]+: \d+ms$/);
         assert.equal(line.includes(TEST_MARKER), false);
       }
       assert.equal(JSON.stringify(result).includes(TEST_MARKER), false);

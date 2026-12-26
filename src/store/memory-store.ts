@@ -5,7 +5,7 @@
  * Design:
  * - Two stores: MEMORY.md (agent notes) and USER.md (user profile)
  * - §-delimited entries with character limits
- * - Frozen snapshot at load time for system prompt (preserves Pi's prompt cache)
+ * - Frozen snapshot at load time for system prompt (preserves OMP's prompt cache)
  * - Atomic writes via temp file + fs.rename()
  * - Content scanning before any write
  */
@@ -698,7 +698,7 @@ export class MemoryStore {
   /**
    * Reload entries and fingerprints from disk without changing the frozen
    * system-prompt snapshot. Automatic maintenance uses this so a merge landed
-   * mid-session becomes visible to tools without invalidating Pi's prompt
+   * mid-session becomes visible to tools without invalidating OMP's prompt
    * cache.
    */
   async refreshFromDisk(): Promise<void> {

@@ -312,7 +312,7 @@ export function pruneEphemeralReviewSessions(dbManager: DatabaseManager): number
           WHERE m.session_id = s.id AND m.role = 'user'
             AND m.content LIKE ?
         )
-    `).all('<file name="%pi-hermes-prompt-%prompt.md">%') as Array<{ id: string }>;
+    `).all('<file name="%omp-hermes-prompt-%prompt.md">%') as Array<{ id: string }>;
 
     if (candidates.length === 0) return 0;
 

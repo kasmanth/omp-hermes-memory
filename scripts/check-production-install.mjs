@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Exercise Pi's real jiti loader and completion SDK without package-local peers.
+// Exercise OMP's real extension loader and completion SDK without package-local peers.
 // npm access installs production dependencies; model traffic is loopback-only.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = dirname(dirname(fileURLToPath(import.meta.url)));
-const root = await mkdtemp(join(tmpdir(), "pi-hermes-production-"));
+const root = await mkdtemp(join(tmpdir(), "omp-hermes-production-"));
 const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
 let requests = 0;
 const server = createServer((req, res) => {
@@ -64,20 +64,19 @@ try {
   };
   const upgrade = process.argv.includes("--upgrade");
   if (upgrade) {
-    installPackage("pi-hermes-memory@0.13.1");
+    installPackage("omp-hermes-memory@0.13.1");
     runPhase("seed");
   }
   installPackage(join(root, packed.filename));
   if (upgrade) {
-    // The unreleased checkout can still have the same version as the npm baseline.
     const entry = "src/index.ts";
-    assert.deepEqual(await readFile(join(install, "node_modules/pi-hermes-memory", entry)), await readFile(join(repo, entry)));
+    assert.deepEqual(await readFile(join(install, "node_modules/omp-hermes-memory", entry)), await readFile(join(repo, entry)));
     runPhase("upgrade");
     runPhase("restart");
   }
-  const installed = join(install, "node_modules", "pi-hermes-memory");
+  const installed = join(install, "node_modules", "omp-hermes-memory");
   const requireFromPackage = createRequire(join(installed, "package.json"));
-  for (const specifier of ["@earendil-works/pi-ai/compat", "@earendil-works/pi-coding-agent"]) {
+  for (const specifier of ["@oh-my-pi/pi-coding-agent", "@oh-my-pi/pi-ai"]) {
     assert.throws(() => requireFromPackage.resolve(specifier), { code: "MODULE_NOT_FOUND" });
   }
 
@@ -88,7 +87,7 @@ try {
   const baseUrl = `http://127.0.0.1:${server.address().port}/v1`;
   const probe = join(installed, "production-probe.ts");
   await writeFile(probe, `
-import { Type } from "typebox";
+import { Type } from "@oh-my-pi/omptype/typebox";
 import { runDirectMemoryCompletion } from "./src/handlers/review-memory-ops.js";
 export default function (pi) {
   pi.registerTool({
@@ -97,6 +96,7 @@ export default function (pi) {
       const model = {
         provider: "openai", api: "openai-completions", id: "smoke", name: "Smoke", baseUrl: ${JSON.stringify(baseUrl)},
         reasoning: false, input: ["text"], contextWindow: 8192, maxTokens: 1024,
+        identity: { class: "openai" }, compat: {},
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       };
       const result = await runDirectMemoryCompletion({
@@ -109,21 +109,21 @@ export default function (pi) {
 `);
 
   // The host SDK is installed in the development checkout, not beside the
-  // production package. Only Pi's loader can provide its aliases to the probe.
-  const hostSdk = import.meta.resolve("@earendil-works/pi-coding-agent");
-  const { loadExtensions } = await import(new URL("./core/extensions/loader.js", hostSdk).href);
+  // production package. Only OMP's loader can provide its aliases to the probe.
+  const hostSdk = import.meta.resolve("@oh-my-pi/pi-coding-agent/extensibility/extensions/loader");
+  const { loadExtensions } = await import(hostSdk);
   const loaded = await loadExtensions([join(installed, "src", "index.ts"), probe], install);
   assert.deepEqual(loaded.errors, []);
   const tool = loaded.extensions.find((extension) => extension.tools.has("production_probe"))
     ?.tools.get("production_probe").definition;
-  assert.ok(tool, "production probe registered through Pi");
+  assert.ok(tool, "production probe registered through OMP");
   for (const operation of ["review", "flush", "correction", "consolidation"]) {
     const result = await tool.execute(operation, {});
     assert.equal(result.details.ok, true, JSON.stringify(result.details));
     assert.equal(result.details.appliedCount, 0);
   }
   assert.equal(requests, 4);
-  console.log("Production install passed: no package-local SDK peers; Pi jiti load and four loopback direct completions succeeded.");
+  console.log("Production install passed: no package-local SDK peers; OMP load and four loopback direct completions succeeded.");
 } finally {
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));

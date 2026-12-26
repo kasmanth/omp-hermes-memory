@@ -590,26 +590,34 @@ describe("SkillStore", { concurrency: 1 }, () => {
       const store = await makeStore();
       const created = await store.create("stuck", "Reusable process", "## Procedure\n1. Do it", "global");
       const sourceDir = path.join(GLOBAL_SKILLS_DIR, "stuck");
-      // Read-only directories do not block rename on Windows, so inject the
-      // same-filesystem rename failure through the builtin module export that
-      // both the store and this test import.
-      const fsPromises = createRequire(import.meta.url)("node:fs/promises") as {
-        rename: typeof fs.rename;
-      };
-      const originalRename = fsPromises.rename;
-      fsPromises.rename = async (from, to) => {
-        if (path.resolve(String(from)) === path.join(sourceDir, "SKILL.md")) {
-          throw Object.assign(new Error("injected rename failure"), { code: "EACCES" });
-        }
-        return originalRename(from, to);
-      };
-      syncBuiltinESMExports();
       let result;
-      try {
-        result = await store.move(created.skillId!, "project");
-      } finally {
-        fsPromises.rename = originalRename;
+      if (process.platform === "win32") {
+        // Read-only directories do not block rename on Windows, so inject the
+        // same-filesystem rename failure through the builtin module export.
+        const fsPromises = createRequire(import.meta.url)("node:fs/promises") as {
+          rename: typeof fs.rename;
+        };
+        const originalRename = fsPromises.rename;
+        fsPromises.rename = async (from, to) => {
+          if (path.resolve(String(from)) === path.join(sourceDir, "SKILL.md")) {
+            throw Object.assign(new Error("injected rename failure"), { code: "EACCES" });
+          }
+          return originalRename(from, to);
+        };
         syncBuiltinESMExports();
+        try {
+          result = await store.move(created.skillId!, "project");
+        } finally {
+          fsPromises.rename = originalRename;
+          syncBuiltinESMExports();
+        }
+      } else {
+        await fs.chmod(sourceDir, 0o555);
+        try {
+          result = await store.move(created.skillId!, "project");
+        } finally {
+          await fs.chmod(sourceDir, 0o755);
+        }
       }
 
       assert.strictEqual(result.success, false);

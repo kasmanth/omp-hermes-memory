@@ -151,7 +151,7 @@ function diagnosticDetail(value: unknown): string {
 }
 
 /** Shutdown wait only. Review still uses its own configured completion
- * timeout; 1s covers abort listener + cancel-file write without hanging Pi's
+ * timeout; 1s covers abort listener + cancel-file write without hanging OMP's
  * awaited session_shutdown. */
 const SESSION_REVIEW_SHUTDOWN_GRACE_MS = 1000;
 

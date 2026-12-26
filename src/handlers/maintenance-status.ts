@@ -170,7 +170,7 @@ export function formatMaintenanceReport(view: MaintenanceView): string {
   lines.push(view.paused
     ? "  State: paused for this session (automatic work only)"
     : "  State: active (automatic work allowed)");
-  lines.push("  Pause and resume affect automatic work in this session only; other Pi processes continue.");
+  lines.push("  Pause and resume affect automatic work in this session only; other OMP processes continue.");
   if (view.remoteFailed) {
     lines.push("  Other sessions: unknown (shared progress unavailable)");
   }
@@ -230,7 +230,7 @@ const USAGE_MESSAGE = [
   "  /memory-maintenance resume",
   "",
   "Pause and resume affect automatic history and consolidation work in this session only;",
-  "other Pi processes continue, and explicit imports and live indexing are not paused.",
+  "other OMP processes continue, and explicit imports and live indexing are not paused.",
 ].join("\n");
 
 function safeNotify(ctx: Pick<ExtensionContext, "ui"> | undefined, message: string, severity: "info" | "warning" | "error"): boolean {
@@ -581,7 +581,7 @@ export function createMaintenanceStatus(
           }
           safeNotify(ctx, USAGE_MESSAGE, "warning");
         } catch {
-          // The command must not throw UI/owner errors back into Pi.
+          // The command must not throw UI/owner errors back into OMP.
           safeNotify(ctx, USAGE_MESSAGE, "warning");
         }
       },

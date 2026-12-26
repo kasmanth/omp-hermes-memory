@@ -1,10 +1,10 @@
 /**
- * Contract test for Pi's skill index (follow-up to #244 / #249).
+ * Contract test for OMP's skill index.
  *
- * Pi discovers skills by the frontmatter `description` alone — the SKILL.md
- * body never reaches the rendered `<available_skills>` block. This test pins
- * that contract with Pi's own loader through the public API, so a change in
- * how Pi indexes skills fails here instead of silently degrading discovery.
+ * OMP discovers skills by the frontmatter `description` alone — the SKILL.md
+ * body never reaches the skill index. This test pins that contract with OMP's
+ * own loader, so a change in indexing fails here instead of silently degrading
+ * discovery.
  */
 
 import { describe, it } from "node:test";
@@ -12,7 +12,7 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { formatSkillsForPrompt, loadSkills } from "@earendil-works/pi-coding-agent";
+import { loadSkillsFromDir } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
 
 async function writeSkill(dir: string, slug: string, description: string, whenToUse: string): Promise<void> {
   const skillDir = path.join(dir, slug);
@@ -24,7 +24,7 @@ async function writeSkill(dir: string, slug: string, description: string, whenTo
   );
 }
 
-describe("Pi skill index contract", () => {
+describe("OMP skill index contract", () => {
   it("surfaces description triggers in the index and never body-only triggers", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "pi-skill-discovery-contract-"));
     try {
@@ -42,13 +42,13 @@ describe("Pi skill index contract", () => {
         "Triggered when asked to check branches. Keywords: branch check, unmerged.",
       );
 
-      const result = loadSkills({ cwd: root, agentDir: root, skillPaths: [skillsDir], includeDefaults: false });
-      const index = formatSkillsForPrompt(result.skills);
+      const result = await loadSkillsFromDir({ dir: skillsDir, source: "custom:user" });
+      const byName = new Map(result.skills.map((skill) => [skill.name, skill.description]));
 
-      assert.match(index, /<name>branch-check-description<\/name>/, "both skills are indexed by name");
-      assert.match(index, /<name>branch-check-body-only<\/name>/, "both skills are indexed by name");
-      assert.match(index, /Use when asked to check branches/, "description-carried triggers are discoverable");
-      assert.doesNotMatch(index, /Keywords: branch check, unmerged/, "body-only triggers never reach the index");
+      assert.ok(byName.has("branch-check-description"), "both skills are indexed by name");
+      assert.ok(byName.has("branch-check-body-only"), "both skills are indexed by name");
+      assert.match(byName.get("branch-check-description") ?? "", /Use when asked to check branches/);
+      assert.doesNotMatch(byName.get("branch-check-body-only") ?? "", /Keywords: branch check, unmerged/);
     } finally {
       try {
         await fs.rm(root, { recursive: true, force: true });

@@ -81,7 +81,7 @@ Returns matching memory entries with their mutation target, scope, and dates. Th
         try {
           recordSearchHits(dbManager, results.map((entry) => entry.id));
         } catch (err) {
-          console.warn(`[pi-hermes-memory] usage-hit recording failed (search result unaffected): ${err instanceof Error ? err.message : String(err)}`);
+          console.warn(`[omp-hermes-memory] usage-hit recording failed (search result unaffected): ${err instanceof Error ? err.message : String(err)}`);
         }
       }
 

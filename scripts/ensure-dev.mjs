@@ -3,7 +3,7 @@
  * Guard for check/test npm scripts.
  *
  * The published tarball intentionally omits tests/ and TypeScript (devDependency).
- * When those scripts are run from an installed package (e.g. after `pi install`),
+ * When those scripts are run from an installed package (e.g. after `omp plugin install`),
  * fail with a clear message instead of `tsc: not found` / missing `tests/`.
  *
  * @see https://github.com/chandra447/pi-hermes-memory/issues/108
@@ -15,18 +15,18 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const mode = process.argv[2];
-const REPO = "https://github.com/chandra447/pi-hermes-memory";
+const REPO = "https://github.com/kasmanth/omp-hermes-memory";
 
 function fail(message) {
-  console.error(`\n[pi-hermes-memory] ${message}`);
+  console.error(`\n[omp-hermes-memory] ${message}`);
   console.error("");
   console.error("These scripts only work from a full source checkout:");
   console.error(`  git clone ${REPO}.git`);
-  console.error("  cd pi-hermes-memory && npm install");
+  console.error("  cd omp-hermes-memory && npm install");
   console.error("  npm run check   # or: npm test");
   console.error("");
   console.error(
-    "The published package is for runtime use via Pi; CI validates check/test before publish.",
+    "The published package is for runtime use via OMP; CI validates check/test before publish.",
   );
   console.error("");
   process.exit(1);

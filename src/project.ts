@@ -22,9 +22,9 @@ export interface ProjectSkillInfo extends ProjectInfo {
    * Path to the repository's own skills directory (`<worktreeTop>/.agents/skills`),
    * or null when the cwd is not inside a Git worktree (or the root is the home
    * directory). Anchored on the worktree's own top folder, not the shared repo
-   * root: a linked worktree must not write into the main checkout. Pi discovers
+   * root: a linked worktree must not write into the main checkout. OMP discovers
    * `.agents/skills` itself (cwd plus ancestors up to the git root, after the
-   * project is trusted), so this directory is never contributed to Pi.
+   * project is trusted), so this directory is never contributed to OMP.
    */
   repoSkillsDir: string | null;
   /**
@@ -138,7 +138,7 @@ function findWorktreeTop(dir: string): string | null {
  * newly derived repository name, so upgrading never orphans memory that was
  * written under the old cwd-basename identity.
  *
- * Project-scoped memory is stored at ~/.pi/agent/<projectsMemoryDir>/<projectName>/.
+ * Project-scoped memory is stored at ~/.omp/agent/<projectsMemoryDir>/<projectName>/.
  */
 export function detectProject(projectsMemoryDir = "projects-memory", cwd?: string): ProjectInfo {
   const dir = cwd ?? process.cwd();

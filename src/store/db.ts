@@ -437,7 +437,7 @@ export class DatabaseManager {
     }
     let WorkerCtor: typeof WorkerThread;
     try {
-      // Deliberately dynamic: static import would load worker_threads at every Pi start.
+      // Deliberately dynamic: static import would load worker_threads at every OMP start.
       const workerThreads = await import('node:worker_threads');
       WorkerCtor = workerThreads.Worker;
     } catch {
@@ -632,7 +632,7 @@ export class DatabaseManager {
   }
 
   private configureConnection(db: DatabaseLike): void {
-    // Wait briefly for concurrent writers across Pi processes instead of failing
+    // Wait briefly for concurrent writers across OMP processes instead of failing
     // immediately with SQLITE_BUSY. Connection-local; applies before WAL/schema.
     db.exec(`PRAGMA busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
     // Enable WAL mode + FK enforcement for each connection. Keep SQLite's
@@ -725,7 +725,7 @@ export class DatabaseManager {
   }
 
   private recoverDatabaseFile(cause: unknown, verify: () => void): DatabaseRecoveryResult {
-    const coordinator = AtomicLockCoordinator.shared(path.join(path.dirname(this.dbPath), '.pi-hermes-locks.sqlite'));
+    const coordinator = AtomicLockCoordinator.shared(path.join(path.dirname(this.dbPath), '.omp-hermes-locks.sqlite'));
     const lockKey = `recovery:${this.dbPath}`;
     const deadline = Date.now() + Math.max(0, this.recoveryOptions.recoveryLockWaitMs);
 
@@ -1415,7 +1415,7 @@ export class DatabaseManager {
         if (isDatabaseBusyError(error)) {
           throw new Error(
             `Timed out waiting for the FTS tokenizer migration lock after ${lockAttempts} attempts. `
-              + "Close the other Pi process and retry.",
+              + "Close the other OMP process and retry.",
             { cause: error },
           );
         }
@@ -1423,7 +1423,7 @@ export class DatabaseManager {
       }
 
       try {
-        // Another Pi process may have completed the migration while this
+        // Another OMP process may have completed the migration while this
         // connection waited for the write lock.
         if (migrationComplete()) {
           db.exec('COMMIT');

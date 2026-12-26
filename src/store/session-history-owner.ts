@@ -212,7 +212,7 @@ function resolveHistoryIdentity(dbManager: DatabaseManager): {
   const canonicalDbPath = canonicalStoragePathSync(dbManager.getPath());
   return {
     canonicalDbPath,
-    lockDbPath: path.join(path.dirname(canonicalDbPath), '.pi-hermes-locks.sqlite'),
+    lockDbPath: path.join(path.dirname(canonicalDbPath), '.omp-hermes-locks.sqlite'),
     lockKey: `${SESSION_HISTORY_LEASE_PREFIX}${canonicalDbPath}`,
   };
 }

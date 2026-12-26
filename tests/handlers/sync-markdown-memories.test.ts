@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI } from '@oh-my-pi/pi-coding-agent/extensibility/extensions/types';
 import { DatabaseManager } from '../../src/store/db.js';
 import { registerMemoryTool } from '../../src/tools/memory-tool.js';
 import {
@@ -235,7 +235,7 @@ describe('memory sqlite sync + markdown backfill', () => {
     addMemory(dbManager, 'stale memory');
 
     const identity = canonicalStoragePathSync(memoryFile);
-    const coordinator = new AtomicLockCoordinator(path.join(path.dirname(path.dirname(identity)), '.pi-hermes-locks.sqlite'));
+    const coordinator = new AtomicLockCoordinator(path.join(path.dirname(path.dirname(identity)), '.omp-hermes-locks.sqlite'));
     const lease = coordinator.tryAcquire(`mutation:${identity}`, { staleMs: 300_000 });
     assert.ok(lease);
 
@@ -394,7 +394,7 @@ describe('memory sqlite sync + markdown backfill', () => {
   it('migrates a populated legacy database before startup reconciliation', async () => {
     dbManager.close();
     const legacyDir = path.join(agentRoot, 'memory');
-    const targetDir = path.join(agentRoot, 'pi-hermes-memory');
+    const targetDir = path.join(agentRoot, 'omp-hermes-memory');
     fs.mkdirSync(legacyDir, { recursive: true });
     const legacyManager = new DatabaseManager(legacyDir);
     legacyManager.getDb().prepare(`
@@ -417,7 +417,7 @@ describe('memory sqlite sync + markdown backfill', () => {
   it('does not create a destination database after critical migration failure', async () => {
     dbManager.close();
     const legacyDir = path.join(agentRoot, 'memory');
-    const targetDir = path.join(agentRoot, 'pi-hermes-memory');
+    const targetDir = path.join(agentRoot, 'omp-hermes-memory');
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, 'sessions.db'), 'populated legacy database', 'utf-8');
     const targetManager = new DatabaseManager(targetDir);
@@ -453,7 +453,7 @@ describe('memory sqlite sync + markdown backfill', () => {
   it('hands a corrupt legacy database to bounded destination recovery', async () => {
     dbManager.close();
     const legacyDir = path.join(agentRoot, 'memory');
-    const targetDir = path.join(agentRoot, 'pi-hermes-memory');
+    const targetDir = path.join(agentRoot, 'omp-hermes-memory');
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, 'sessions.db'), 'not a sqlite database', 'utf-8');
     const targetManager = new DatabaseManager(targetDir);
@@ -476,7 +476,7 @@ describe('memory sqlite sync + markdown backfill', () => {
   it('resolves a migrated file-symlink database at first I/O', { skip: process.platform === 'win32' }, async () => {
     dbManager.close();
     const legacyDir = path.join(agentRoot, 'memory');
-    const targetDir = path.join(agentRoot, 'pi-hermes-memory');
+    const targetDir = path.join(agentRoot, 'omp-hermes-memory');
     const realDir = path.join(tmpDir, 'real-database');
     const realDbPath = path.join(realDir, 'sessions.db');
     fs.mkdirSync(legacyDir, { recursive: true });

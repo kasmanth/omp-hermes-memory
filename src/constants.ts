@@ -19,7 +19,7 @@ export const DEFAULT_PROJECT_CHAR_LIMIT = 5000;
 /**
  * Largest session message stored in SQLite. Tool results are excluded during
  * parsing, but this cap also protects the database from unexpected large text
- * blocks in future Pi content formats.
+ * blocks in future OMP content formats.
  */
 export const DEFAULT_MAX_MESSAGE_CONTENT_LENGTH = 100 * 1024;
 
@@ -172,7 +172,7 @@ If memory conflicts with current evidence, prefer current evidence and mention t
 Procedural skills:
 - Use the skill_manage tool during normal work when a task reveals a reusable how-to workflow, or when the user asks you to remember how to do something later.
 - Always pass scope explicitly on create: scope="global" for portable procedures, scope="project" for workflows tied to this repo's paths, scripts, architecture, deploy steps, or conventions.
-- Prefer structured fields for create/update/patch: when_to_use, procedure_steps, pitfalls, verification_steps. Use patch with the matching structured field for one section, update for a full rewrite, and view before changing an existing skill. Write the trigger signals a user would actually type into \`description\`: it is the only field Pi indexes for skill discovery, and \`when_to_use\` renders into the body only.
+- Prefer structured fields for create/update/patch: when_to_use, procedure_steps, pitfalls, verification_steps. Use patch with the matching structured field for one section, update for a full rewrite, and view before changing an existing skill. Write the trigger signals a user would actually type into \`description\`: it is the only field OMP indexes for skill discovery, and \`when_to_use\` renders into the body only.
 - Do not create skills for one-off task state, generic summaries, or overly file-specific notes that will create noisy future matches.
 
 Do not use memory_search for generic questions, one-off examples, or explanations where durable memory would not help.
@@ -440,7 +440,7 @@ Priority:
 Use memory_add or memory_replace to save. If this contradicts an existing entry, use memory_replace to update it.`;
 
 // ─── Skill tool description ───
-export const SKILL_TOOL_DESCRIPTION = `Manage reusable procedures and patterns as Pi-native skills that survive across sessions. Skills are procedural memory — they capture HOW to do something, not just what happened.
+export const SKILL_TOOL_DESCRIPTION = `Manage reusable procedures and patterns as OMP-native skills that survive across sessions. Skills are procedural memory — they capture HOW to do something, not just what happened.
 
 This tool is intentionally named 'skill_manage' because it manages saved procedural skills; it is not a generic skill-discovery tool.
 
@@ -452,8 +452,8 @@ WHEN TO CREATE A SKILL:
 - When the user teaches you a specific workflow or procedure
 
 SCOPE:
-- 'global': transferable procedures that can be reused across repositories. Written to ~/.pi/agent/pi-hermes-memory/skills/<slug>/SKILL.md, this extension's own directory, kept separate from skills the user installed themselves. Pi also loads its own ~/.pi/agent/skills/ first, so a name already used there is rejected rather than silently shadowed.
-- 'project': procedures tied to this repo's paths, scripts, architecture, deploy flow, or conventions. Written to ~/.pi/agent/projects-memory/<project>/skills/<slug>/SKILL.md by default, or to <worktreeTop>/.agents/skills/<slug>/SKILL.md when the user sets projectSkillsLocation to "repo" (committable, team-shared; Pi loads .agents/skills natively after the project is trusted, and writes there are refused until it is trusted).
+- 'global': transferable procedures that can be reused across repositories. Written to ~/.omp/agent/omp-hermes-memory/skills/<slug>/SKILL.md, this extension's own directory, kept separate from skills the user installed themselves. OMP also loads its own ~/.omp/agent/skills/ first, so a name already used there is rejected rather than silently shadowed.
+- 'project': procedures tied to this repo's paths, scripts, architecture, deploy flow, or conventions. Written to ~/.omp/agent/projects-memory/<project>/skills/<slug>/SKILL.md by default, or to <worktreeTop>/.agents/skills/<slug>/SKILL.md when the user sets projectSkillsLocation to "repo" (committable, team-shared; OMP loads .agents/skills natively after the project is trusted, and writes there are refused until it is trusted).
 
 WHEN TO UPDATE A SKILL:
 - Prefer 'patch' for one section when you can pass structured fields
@@ -462,10 +462,10 @@ WHEN TO UPDATE A SKILL:
 
 SKILL FORMAT:
 - name: short, descriptive (e.g., "debug-typescript-errors")
-- description: what the skill does and the trigger signals a user would type (error strings, symptoms, phrasings). Pi indexes skills by this field alone, so body-only triggers never surface at discovery time.
+- description: what the skill does and the trigger signals a user would type (error strings, symptoms, phrasings). OMP indexes skills by this field alone, so body-only triggers never surface at discovery time.
 - body: structured with sections — ## When to Use, ## Procedure, ## Pitfalls, ## Verification
 - Prefer structured fields over raw markdown when possible:
-  - when_to_use: expanded trigger conditions and boundaries. Renders into the skill body and does not participate in Pi's skill index — discoverable trigger signals belong in description.
+  - when_to_use: expanded trigger conditions and boundaries. Renders into the skill body and does not participate in OMP's skill index — discoverable trigger signals belong in description.
   - procedure_steps: ordered concrete steps
   - pitfalls: caveats or failure modes
   - verification_steps: checks that prove success
@@ -495,7 +495,7 @@ ONE-SHOT EXAMPLE:
 
 ACTIONS: create (new skill), view (read full content or list), patch (update a section by skill_id), update (replace description + body by skill_id), delete (remove by skill_id).
 
-Do not use this tool to discover already-loaded external skills by name alone; use Pi's loaded skill context or explicit SKILL.md paths for that.`;
+Do not use this tool to discover already-loaded external skills by name alone; use OMP's loaded skill context or explicit SKILL.md paths for that.`;
 
 // ─── Interview prompt (onboarding) ───
 export const INTERVIEW_PROMPT = `You are conducting a brief onboarding interview with a new user. Your goal is to pre-fill their USER PROFILE so future sessions start with context instead of a blank slate.

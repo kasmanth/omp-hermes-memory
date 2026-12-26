@@ -24,7 +24,7 @@ import {
   DEFAULT_FAILURE_INJECTION_MAX_ENTRIES,
   DEFAULT_SESSION_RETENTION_DAYS,
 } from "./constants.ts";
-import { OMP_CONFIG_PATH, normalizeConfiguredMemoryDir, normalizeProjectsMemoryDir } from "./paths.ts";
+import { OMP_CONFIG_PATH, normalizeConfiguredMemoryDir, normalizeProjectsMemoryDir, resolveLegacyPiConfigPath } from "./paths.ts";
 
 const MEMORY_OVERFLOW_STRATEGIES: readonly MemoryOverflowStrategy[] = ["auto-consolidate", "reject", "fifo-evict"];
 const SESSION_SEARCH_VARIANTS: readonly SessionSearchVariant[] = ["legacy", "anchors"];
@@ -138,7 +138,7 @@ const LEGACY_CONFIG_PATH = path.join(path.dirname(OMP_CONFIG_PATH), "..", "herme
 
 export function loadConfig(configPath = DEFAULT_CONFIG_PATH): MemoryConfig {
   const candidates = configPath === DEFAULT_CONFIG_PATH
-    ? [OMP_CONFIG_PATH, LEGACY_CONFIG_PATH]
+    ? [OMP_CONFIG_PATH, LEGACY_CONFIG_PATH, resolveLegacyPiConfigPath()]
     : [configPath];
   const resolvedPath = candidates.find((candidate) => fs.existsSync(candidate)) ?? configPath;
   try {

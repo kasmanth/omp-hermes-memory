@@ -1,7 +1,7 @@
 /**
  * Unit tests for MemoryStore — core persistent memory with file-backed storage.
  *
- * Uses real file I/O via the hardcoded ~/.pi/agent/memory/ path.
+ * Uses real file I/O via the hardcoded ~/.omp/agent/omp-hermes-memory/ path.
  * Each test isolates via beforeEach/afterEach cleanup with aggressive settling.
  */
 
@@ -16,7 +16,7 @@ import { describe, it, before, after, beforeEach, afterEach } from "node:test";
 import { MemoryStore } from "../../src/store/memory-store.js";
 import { DatabaseManager } from "../../src/store/db.js";
 import { runAutomaticSweep } from "../../src/handlers/consolidation-sweep.js";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import {
   ENTRY_DELIMITER,
   DEFAULT_MEMORY_CHAR_LIMIT,

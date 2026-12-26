@@ -1,7 +1,7 @@
 /**
- * Pi Hermes Memory Extension
+ * OMP Hermes Memory Extension
  *
- * Brings Hermes-style persistent memory and a learning loop to any Pi user.
+ * Brings Hermes-style persistent memory and a learning loop to any OMP user.
  * After `pi install`, users get:
  *
  * 1. Persistent Memory — MEMORY.md + USER.md that survive across sessions
@@ -20,6 +20,7 @@
  * 14. Memory Aging — entry timestamps guide consolidation
  */
 
+import { existsSync } from "node:fs";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import type { ProjectSkillsLocation } from "./types.ts";
@@ -65,13 +66,13 @@ import { shouldWarnAutoConsolidationFailure } from "./auto-consolidation-warning
 import { detectProject, detectProjectSkills } from "./project.ts";
 import { buildPromptContext } from "./prompt-context.ts";
 import { migrateLegacyProjectMemoryDirs } from "./project-memory-migration.ts";
-import { AGENT_ROOT, HERMES_MEMORY_DIR_NAME } from "./paths.ts";
+import { AGENT_ROOT, HERMES_MEMORY_DIR_NAME, resolveLegacyPiAgentRoot, resolveLegacyPiMemoryDir } from "./paths.ts";
 import { isDatabaseMigrationPending } from "./extension-root-migration.ts";
 import { measureLifecycle, measureLifecycleSync } from "./lifecycle-timing.ts";
 import { createMemoryInitializer, withMemoryInitialization, type EnsureMemoryReady } from "./memory-initialization.ts";
 
 /**
- * Whether Pi has trusted the current project.
+ * Whether OMP has trusted the current project.
  *
  * The probe exists on every supported SDK (`ExtensionContext.isProjectTrusted`),
  * so a missing one is treated as *untrusted*: a trust check must not fail open.
@@ -82,20 +83,20 @@ function isProjectTrusted(ctx: unknown): boolean {
 }
 
 /**
- * Resolve the project skill roots and the paths this extension contributes to Pi.
+ * Resolve the project skill roots and the paths this extension contributes to OMP.
  *
  * In "repo" mode the write root is `<worktreeTop>/.agents/skills` — a location
- * Pi discovers by itself from the cwd and its ancestors up to the git root, and
- * that makes Pi ask for trust from any subfolder. Because Pi owns discovery and
+ * OMP discovers by itself from the cwd and its ancestors up to the git root, and
+ * that makes OMP ask for trust from any subfolder. Because OMP owns discovery and
  * trust for that directory, this function contributes nothing for it: an
- * untrusted project must not see repository skills through us, and Pi's own
+ * untrusted project must not see repository skills through us, and OMP's own
  * discovery already handles the trusted case.
  *
  * `trusted` is `ctx.isProjectTrusted()`. It gates the repo root for both writes
  * and reads: while the project is untrusted the store neither writes nor scans
  * that root, so repository skills cannot reach the model through `skill_manage`
- * view/list or `/skills` either. What is *contributed* to Pi never depends on
- * trust — that is Pi's call, not ours.
+ * view/list or `/skills` either. What is *contributed* to OMP never depends on
+ * trust — that is OMP's call, not ours.
  */
 export function resolveProjectSkillDiscovery(
   skillStore: SkillStore,
@@ -126,14 +127,14 @@ export function resolveProjectSkillDiscovery(
   skillStore.setProjectContext(detected.name, writeDir, readDirs, {
     rootLabels,
     // Created on first create instead of at session start: an empty
-    // `.agents/skills` only makes Pi ask to trust a project with nothing in it.
+    // `.agents/skills` only makes OMP ask to trust a project with nothing in it.
     createWriteRootOnStart: !repoSkillsDir,
     repoWriteRoot: repoSkillsDir && detected.worktreeTop
       ? { boundary: detected.worktreeTop, trusted }
       : null,
   });
 
-  // Pi auto-discovers its own `~/.pi/agent/skills/`, but this extension keeps
+  // OMP auto-discovers its own `~/.omp/agent/skills/`, but this extension keeps
   // its generated skills in a directory of its own so users can audit, wipe, or
   // ignore them without touching skills they installed themselves (#126). Both
   // of ours must therefore be contributed here.
@@ -165,7 +166,12 @@ export default function (pi: ExtensionAPI) {
   let sessionContext: ExtensionContext | undefined;
 
   const agentRoot = AGENT_ROOT;
-  const legacyGlobalDir = path.join(agentRoot, "memory");
+  const legacyGlobalDirs = [
+    path.join(agentRoot, "memory"),
+    resolveLegacyPiMemoryDir(),
+    path.join(resolveLegacyPiAgentRoot(), "memory"),
+  ];
+  const legacyGlobalDir = legacyGlobalDirs.find((dir) => existsSync(dir)) ?? legacyGlobalDirs[0];
   const defaultGlobalDir = path.join(agentRoot, HERMES_MEMORY_DIR_NAME);
 
   const configuredMemoryDir = config.memoryDir?.trim();
@@ -231,7 +237,7 @@ export default function (pi: ExtensionAPI) {
       }));
     },
   });
-  // Writing to stdout behind Pi's renderer can leave text below the editor.
+  // Writing to stdout behind OMP's renderer can leave text below the editor.
   // Use the transcript for one-off notices and reserve setStatus for live work.
   function notifyMaintenance(message: string, level: "info" | "warning" | "error") {
     if (backfillState.closed) return;
@@ -264,7 +270,7 @@ export default function (pi: ExtensionAPI) {
       }
     });
   }
-  // Factory may run with no session (Pi public contract). Do not snapshot
+  // Factory may run with no session (OMP public contract). Do not snapshot
   // project identity from process.cwd() here — bind from session_start ctx.cwd
   // and from tool execute ctx.cwd.
   let projectName = "";
@@ -322,10 +328,10 @@ export default function (pi: ExtensionAPI) {
   };
 
   // Keep project memory available for users upgrading from the old
-  // ~/.pi/agent/<project>/ layout. This is non-destructive: legacy folders
+  // ~/.omp/agent/<project>/ layout. This is non-destructive: legacy folders
   // remain in place while entries are copied/merged into projects-memory/.
   if (!lazy) migrateLegacyProjectMemoryDirs(agentRoot, config.projectsMemoryDir);
-  // Project-scoped store: ~/.pi/agent/<projectsMemoryDir>/<project_name>/
+  // Project-scoped store: ~/.omp/agent/<projectsMemoryDir>/<project_name>/
   // Bound from session/tool ctx.cwd, never from factory process.cwd().
   const createProjectStore = (projectInfo: ReturnType<typeof detectProject>): MemoryStore | null => {
     if (!projectInfo.memoryDir) return null;
@@ -570,7 +576,7 @@ export default function (pi: ExtensionAPI) {
 
   // ── 10. Live session indexing ──
   pi.on("message_end", async (_event, ctx) => {
-    // Cold lazy sessions remain in Pi's JSONL files and are backfilled on use.
+    // Cold lazy sessions remain in OMP's JSONL files and are backfilled on use.
     if (lazy && !initialization.isReady()) return;
     scheduleLiveSessionIndex(dbManager, ctx.sessionManager, {
       state: liveIndexState,
@@ -602,7 +608,7 @@ export default function (pi: ExtensionAPI) {
   // is the final DB activity. Close checkpoints the WAL unless a terminating
   // integrity worker could still hold a read lock.
   //
-  // Ordering is safe: Pi's ExtensionRunner.emit() runs same-extension handlers
+  // Ordering is safe: OMP's ExtensionRunner.emit() runs same-extension handlers
   // sequentially in registration order and awaits each one, so the flush above
   // fully completes before close() runs. WARNING: do not register another
   // DB-writing session_shutdown handler after this block — it would run after

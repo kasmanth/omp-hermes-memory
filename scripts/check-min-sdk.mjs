@@ -1,13 +1,6 @@
 #!/usr/bin/env node
 /**
- * Type-check the extension against the OLDEST Pi SDK we claim to support.
- *
- * Why this exists: `peerDependencies` is the only thing telling a user whether
- * this extension works on their Pi, and nothing verified it. The declared floor
- * had drifted to `>=0.74.0` while `src/handlers/review-memory-ops.ts` imports
- * `@earendil-works/pi-ai/compat`, a subpath that does not exist before 0.80.1 —
- * so anyone on 0.74-0.79.x got ERR_PACKAGE_PATH_NOT_EXPORTED and no extension
- * at all, with nothing in CI to catch it.
+ * Type-check the extension against the OLDEST OMP SDK we claim to support.
  *
  * The regular `check` job structurally cannot catch this: it installs whatever
  * the devDependency range resolves to, which is always new enough.
@@ -22,12 +15,8 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCOPE = "@earendil-works";
-// pi-tui is a direct dependency rather than a peer, but its types cross the
-// boundary (ExtensionCommandContext.ui.custom takes a pi-tui TUI). Leaving it
-// at a different version yields a duplicate-private-property error instead of
-// a real finding, so it moves with the floor.
-const FLOOR_PACKAGES = [`${SCOPE}/pi-coding-agent`, `${SCOPE}/pi-ai`, `${SCOPE}/pi-tui`];
+const SCOPE = "@oh-my-pi";
+const FLOOR_PACKAGES = [`${SCOPE}/pi-coding-agent`];
 
 const scopeDir = path.join(repoRoot, "node_modules", SCOPE);
 const stashDir = path.join(repoRoot, "node_modules", `${SCOPE}.real`);
@@ -55,13 +44,13 @@ const pkg = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf-8"
 const range = pkg.peerDependencies?.[`${SCOPE}/pi-coding-agent`];
 const floor = /(\d+\.\d+\.\d+)/.exec(range ?? "")?.[1];
 if (!floor) {
-  console.error(`peerDependencies range "${range}" has no explicit floor — pin one like ">=0.80.1"`);
+  console.error(`peerDependencies range "${range}" has no explicit floor — pin one like ">=19.8.14"`);
   process.exit(1);
 }
 
 console.log(`Minimum supported ${SCOPE}/pi-coding-agent: ${floor}`);
 
-const scratch = mkdtempSync(path.join(tmpdir(), "pi-hermes-min-sdk-"));
+const scratch = mkdtempSync(path.join(tmpdir(), "omp-hermes-min-sdk-"));
 let failed = false;
 try {
   writeFileSync(path.join(scratch, "package.json"), `${JSON.stringify({ name: "min-sdk-probe", private: true })}\n`);

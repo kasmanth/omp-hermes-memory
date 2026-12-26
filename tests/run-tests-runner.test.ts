@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RUNNER = path.join("scripts", "run-tests.mjs");
-const FAKE_TSX = path.join("node_modules", "tsx", "dist", "cli.mjs");
 
 interface RunnerResult {
   code: number | null;
@@ -23,23 +22,19 @@ interface RunOptions {
 }
 
 /**
- * Copy the runner into a fixture root with a fake tsx CLI. The runner resolves
- * tsx relative to its own root, so the fixture's stub is what actually runs —
- * no real tests are executed and no network/npx shim is involved.
+ * Copy the runner into a fixture root with test files executed by Bun.
  */
 async function createRunnerFixture(
-  fakeTsxBody: string,
+  sampleBody: string,
   testFileNames: string[] = ["sample.test.ts"],
 ): Promise<string> {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "pi-run-tests-"));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "omp-run-tests-"));
   await fs.mkdir(path.join(root, "scripts"), { recursive: true });
   await fs.copyFile(path.join(REPO_ROOT, RUNNER), path.join(root, RUNNER));
   await fs.mkdir(path.join(root, "tests"));
   for (const name of testFileNames) {
-    await fs.writeFile(path.join(root, "tests", name), "// executed by the fake tsx\n");
+    await fs.writeFile(path.join(root, "tests", name), sampleBody);
   }
-  await fs.mkdir(path.dirname(path.join(root, FAKE_TSX)), { recursive: true });
-  await fs.writeFile(path.join(root, FAKE_TSX), fakeTsxBody);
   return root;
 }
 
@@ -79,7 +74,7 @@ function isolationFakeTsx(status: number): string {
     `import * as fs from "node:fs";`,
     `import * as path from "node:path";`,
     `const home = process.env.HOME;`,
-    `const agentDir = home ? path.join(home, ".pi", "agent") : "";`,
+    `const agentDir = home ? path.join(home, ".omp", "agent") : "";`,
     `const sessionDir = agentDir ? path.join(agentDir, "sessions") : "";`,
     `const ok = Boolean(home)`,
     `  && home !== process.cwd()`,
@@ -160,7 +155,7 @@ describe("scripts/run-tests.mjs", () => {
           await assert.rejects(fs.stat(home), { code: "ENOENT" });
         }
         await assert.rejects(fs.stat(path.join(root, "MEMORY.md")), { code: "ENOENT" });
-        await assert.rejects(fs.stat(path.join(root, ".pi")), { code: "ENOENT" });
+        await assert.rejects(fs.stat(path.join(root, ".omp")), { code: "ENOENT" });
       } finally {
         await fs.rm(root, { recursive: true, force: true });
       }
@@ -178,17 +173,17 @@ describe("scripts/run-tests.mjs", () => {
     }
   });
 
-  it("kills the whole test tree at TEST_TIMEOUT, not just the tsx CLI", async () => {
-    // The runner spawns the tsx CLI, which spawns the real test process — on
-    // POSIX that is a process group. Killing only the CLI leaves the descendant
-    // running, so the fixture's grandchild is what proves the tree died.
+  it("kills the whole test tree at TEST_TIMEOUT, not just the test process", async () => {
+    // On POSIX the child and its descendants share a process group. Killing
+    // only the direct child leaves the descendant running, so the fixture's
+    // grandchild is what proves the tree died.
     const marker = path.join(os.tmpdir(), `pi-run-tests-late-${process.pid}-${Date.now()}.txt`);
     const fakeTsx = [
       `import { spawn } from "node:child_process";`,
       `spawn(process.execPath, ["-e", ${JSON.stringify(
         `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(marker)}, "late"), 2500)`,
       )}], { stdio: "ignore" });`,
-      `setTimeout(() => process.exit(0), 60_000);`,
+      `await new Promise(() => {});`,
     ].join("\n");
     const root = await createRunnerFixture(fakeTsx);
     try {
@@ -219,6 +214,7 @@ describe("scripts/run-tests.mjs", () => {
           `console.log("test grandchild ready");`,
           `setTimeout(() => require("node:fs").writeFileSync("grandchild-finished.txt", "late"), 1000);`,
         ].join("\n"))}], { stdio: "inherit" });`,
+        `await new Promise(() => {});`,
       ].join("\n");
       const root = await createRunnerFixture(fakeTsx, ["active.test.ts", "later.test.ts"]);
       try {
@@ -247,6 +243,7 @@ describe("scripts/run-tests.mjs", () => {
         `console.log("test grandchild ready");`,
         `setTimeout(() => require("node:fs").writeFileSync("grandchild-finished.txt", "late"), 1000);`,
       ].join("\n"))}], { stdio: "inherit" });`,
+      `await new Promise(() => {});`,
     ].join("\n");
     const root = await createRunnerFixture(fakeTsx, ["active.test.ts", "later.test.ts"]);
     try {
@@ -318,20 +315,15 @@ describe("scripts/run-tests.mjs", () => {
     }
   });
 
-  for (const [label, missing] of [
-    ["tests directory", "tests"],
-    ["tsx CLI", FAKE_TSX],
-  ] as const) {
-    it(`fails fast with exit 2 when the ${label} is missing`, async () => {
-      const root = await createRunnerFixture("process.exit(0);\n");
-      try {
-        await fs.rm(path.join(root, missing), { recursive: true, force: true });
-        const result = await runRunner(root, { TEST_TIMEOUT: "0" });
-        assert.equal(result.code, 2);
-        assert.match(result.stderr, new RegExp(`missing ${label} at`));
-      } finally {
-        await fs.rm(root, { recursive: true, force: true });
-      }
-    });
-  }
+  it("fails fast with exit 2 when the tests directory is missing", async () => {
+    const root = await createRunnerFixture("process.exit(0);\n");
+    try {
+      await fs.rm(path.join(root, "tests"), { recursive: true, force: true });
+      const result = await runRunner(root, { TEST_TIMEOUT: "0" });
+      assert.equal(result.code, 2);
+      assert.match(result.stderr, /missing tests directory at/);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
 });

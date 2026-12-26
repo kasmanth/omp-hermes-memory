@@ -311,7 +311,7 @@ export function setupSessionFlush(
     await flush(ctx, event.signal, config.flushCompactTimeoutMs ?? DEFAULT_FLUSH_COMPACT_TIMEOUT_MS, "compact");
   });
 
-  // Flush before session shutdown. Pi awaits async session_shutdown handlers
+  // Flush before session shutdown. OMP awaits async session_shutdown handlers
   // before invalidating the session, so await the bounded flush here.
   pi.on("session_shutdown", async (event, ctx) => {
     if (!config.flushOnShutdown || shutdownReason(event) === "reload") return;

@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import * as os from "node:os";
 import * as path from "node:path";
-import { resolveAgentRoot } from "../src/paths.js";
+import { resolveAgentRoot, resolveLegacyPiMemoryDir } from "../src/paths.js";
 
 describe("agent root path resolution", () => {
   it("prefers PI_CODING_AGENT_DIR over the default ~/.omp/agent root", () => {
@@ -36,5 +36,12 @@ describe("agent root path resolution", () => {
     const root = resolveAgentRoot({ PI_CODING_AGENT_DIR: "~/custom-omp-agent" });
 
     assert.strictEqual(root, path.join(os.homedir(), "custom-omp-agent"));
+  });
+
+  it("resolves the legacy Pi memory directory as a migration source", () => {
+    assert.strictEqual(
+      resolveLegacyPiMemoryDir(),
+      path.join(os.homedir(), ".pi", "agent", "pi-hermes-memory"),
+    );
   });
 });

@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import * as path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert";
-import type { Api, Model } from "@earendil-works/pi-ai";
+import type { Api, Model } from "@oh-my-pi/pi-ai";
 import { MEMORY_WRITE_TOOL_NAMES } from "../../src/constants.js";
 import { runDirectMemoryCompletion } from "../../src/handlers/review-memory-ops.js";
 import {

@@ -24,7 +24,7 @@ export function cleanChildStderr(stderr?: string): string {
   const originalStderr = stripAnsi(stderr ?? "").trim();
   return originalStderr
     .split(/\r?\n/)
-    // Pi model-resolver.js emits these model-scope warnings during child startup.
+    // OMP model-resolver.js emits these model-scope warnings during child startup.
     .filter((line) => !line.startsWith("Warning: No models match pattern "))
     .join("\n")
     .trim() || originalStderr;
@@ -93,7 +93,7 @@ interface ResolveChildPiInvocationOptions {
 const OVERRIDE_FAILURE_SUBJECT = /\b(model|provider|thinking)\b/i;
 const OVERRIDE_FAILURE_REASON = /\b(not found|unknown|invalid|unsupported|unavailable|unrecognized|no match|no matches|cannot resolve|failed to resolve)\b/i;
 
-// Resolve the path to pi-hermes-memory's own extension entry point.
+// Resolve the path to omp-hermes-memory's own extension entry point.
 // Used to pass -e <path> to child subprocesses so they only load this
 // extension instead of all plugins from settings.json.
 const OWN_EXTENSION_PATH: string = (() => {
@@ -149,7 +149,7 @@ export function inheritedExtensionArgs(argv: string[] = process.argv.slice(2)): 
 // provider back to its extension file, so we can't ask pi "what adapter is
 // active" directly. Instead we mirror pi's OWN static package-discovery
 // convention (package.json -> "pi": { "extensions": [...] }, the same field
-// pi-hermes-memory's own package.json declares) and match sibling package
+// omp-hermes-memory's own package.json declares) and match sibling package
 // names against a naming convention, so a future xai-oauth-adapter or
 // pi-codex-oauth-adapter is picked up automatically without a code change
 // here — no code execution, just JSON reads of sibling package.json files.
@@ -233,9 +233,9 @@ function scanRootForAuthAdapters(root: string): string[] {
 
 // `roots` is overridable so tests can point this at fixture directories
 // instead of the real sibling-packages trees. Two roots are scanned by
-// default: packages installed alongside pi-hermes-memory's own package
+// default: packages installed alongside omp-hermes-memory's own package
 // (the common npm-managed-extensions layout), and AGENT_ROOT's npm
-// directory (covers pi-hermes-memory being loaded from elsewhere, e.g. a
+// directory (covers omp-hermes-memory being loaded from elsewhere, e.g. a
 // local dev checkout via -e, while the adapter is still npm-managed).
 export function detectAuthAdapterExtensionPaths(roots?: string[]): string[] {
   const searchRoots = roots ?? [
@@ -277,7 +277,7 @@ function childExtensionSources(config: ChildLlmConfig): string[] {
 function appendOwnExtensionArgs(args: string[], config: ChildLlmConfig): void {
   // Skip all packages from settings.json (--no-extensions) — the subprocess
   // loads only Hermes and explicitly trusted provider/auth sources. Leave
-  // configured sources untouched so Pi's -e resolver owns path expansion and
+  // configured sources untouched so OMP's -e resolver owns path expansion and
   // package-source handling exactly as it does for normal CLI invocations.
   args.push("--no-extensions");
   for (const extensionSource of childExtensionSources(config)) {
@@ -440,7 +440,7 @@ export function resolveChildPiInvocation(
   const fallback = resolvedWindowsPiInvocation(args, options.execPath ?? process.execPath);
   if (fallback) return fallback;
 
-  throw new Error("Unable to resolve a directly executable Pi CLI on Windows");
+  throw new Error("Unable to resolve a directly executable OMP CLI on Windows");
 }
 
 export function resolveWatchedChildPiInvocation(
@@ -474,7 +474,7 @@ function shouldRetryWithoutOverridesForError(error: unknown): boolean {
 }
 
 async function writePromptToTemporaryFile(prompt: string): Promise<{ dir: string; filePath: string }> {
-  const dir = await fs.mkdtemp(join(os.tmpdir(), "pi-hermes-prompt-"));
+  const dir = await fs.mkdtemp(join(os.tmpdir(), "omp-hermes-prompt-"));
   const filePath = join(dir, "prompt.md");
   try {
     await fs.writeFile(filePath, prompt, { encoding: "utf-8", mode: 0o600 });

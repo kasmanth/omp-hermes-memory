@@ -150,7 +150,7 @@ export function messageFromSearchEntry(entry: SearchEntry, types?: readonly stri
 }
 
 /**
- * Parse a Pi session JSONL file.
+ * Parse a OMP session JSONL file.
  *
  * @param filePath — Path to the .jsonl file
  * @returns Parsed session data, or null if the file is invalid
@@ -193,7 +193,7 @@ export function parseSessionFile(filePath: string, types?: readonly string[]): P
 /**
  * Get all session JSONL files for a project (or all projects).
  *
- * @param sessionsDir — Path to ~/.pi/agent/sessions/
+ * @param sessionsDir — Path to ~/.omp/agent/sessions/
  * @param projectDir — Optional: specific project directory name (e.g., "--Users-...--")
  * @returns Array of file paths
  */

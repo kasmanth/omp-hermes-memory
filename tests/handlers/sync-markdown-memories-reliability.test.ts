@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { DatabaseManager } from "../../src/store/db.js";
 import {
   migrateThenSyncMarkdownMemories,
@@ -190,7 +190,7 @@ describe("markdown sync reliability", () => {
   it("preserves the typed migration failure on startup and retries after the failure clears", async () => {
     dbManager.close();
     const legacyDir = path.join(agentRoot, "memory-legacy");
-    const targetDir = path.join(agentRoot, "pi-hermes-memory");
+    const targetDir = path.join(agentRoot, "omp-hermes-memory");
     fs.mkdirSync(legacyDir, { recursive: true });
     const legacyDb = new DatabaseManager(legacyDir);
     legacyDb.getDb().prepare(`

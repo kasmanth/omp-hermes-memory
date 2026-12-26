@@ -23,7 +23,7 @@ afterEach(() => {
 function makeLegacyDirs() {
   return {
     legacy: path.join(tmpDir, "memory"),
-    target: path.join(tmpDir, "pi-hermes-memory"),
+    target: path.join(tmpDir, "omp-hermes-memory"),
   };
 }
 
@@ -40,7 +40,7 @@ describe("extension root migration reliability", () => {
       process.env.PI_TIMING = enabled ? "1" : "0";
       const root = path.join(tmpDir, String(enabled));
       const legacy = path.join(root, "memory");
-      const target = path.join(root, "pi-hermes-memory");
+      const target = path.join(root, "omp-hermes-memory");
       fs.mkdirSync(legacy, { recursive: true });
       fs.writeFileSync(path.join(legacy, "MEMORY.md"), "private note");
       const seed = new DatabaseManager(legacy);
@@ -59,7 +59,7 @@ describe("extension root migration reliability", () => {
       }
       if (!enabled) assert.deepEqual(lines, []);
     }
-    for (const line of lines) assert.match(line, /^\[pi-hermes-memory timing\] [a-z.-]+: \d+ms$/);
+    for (const line of lines) assert.match(line, /^\[omp-hermes-memory timing\] [a-z.-]+: \d+ms$/);
     for (const label of ["migration.database", "migration.files", "project-migration.sweep", "sync.markdown"]) {
       assert.ok(lines.some(line => line.includes(`] ${label}: `)), label);
     }
@@ -74,7 +74,7 @@ describe("extension root migration reliability", () => {
 
     assert.deepStrictEqual(result.criticalFailures, []);
     assert.equal(fs.readFileSync(path.join(target, "MEMORY.md"), "utf-8"), "legacy");
-    assert.equal(fs.existsSync(path.join(target, ".pi-hermes-locks.sqlite")), false);
+    assert.equal(fs.existsSync(path.join(target, ".omp-hermes-locks.sqlite")), false);
   });
 
   it("classifies an injected publish failure as retryable", async () => {
@@ -192,8 +192,8 @@ describe("extension root migration reliability", () => {
     fs.mkdirSync(legacy, { recursive: true });
     fs.mkdirSync(target, { recursive: true });
     fs.writeFileSync(path.join(legacy, "MEMORY.md"), "legacy", "utf-8");
-    const dead = path.join(target, ".pi-hermes-migration-999999-11111111-1111-4111-8111-111111111111.tmp");
-    const live = path.join(target, `.pi-hermes-migration-${process.pid}-22222222-2222-4222-8222-222222222222.tmp`);
+    const dead = path.join(target, ".omp-hermes-migration-999999-11111111-1111-4111-8111-111111111111.tmp");
+    const live = path.join(target, `.omp-hermes-migration-${process.pid}-22222222-2222-4222-8222-222222222222.tmp`);
     fs.writeFileSync(dead, "abandoned", "utf-8");
     fs.writeFileSync(live, "active", "utf-8");
 
@@ -243,7 +243,7 @@ describe("extension root migration reliability", () => {
     assert.equal(fs.existsSync(path.join(secondTarget, "two.md")), false);
     assert.ok(failed.warnings.some((warning) => warning.includes("rename unavailable")));
     assert.equal(
-      fs.readdirSync(secondTarget).some((name) => name.startsWith(".pi-hermes-migration-")),
+      fs.readdirSync(secondTarget).some((name) => name.startsWith(".omp-hermes-migration-")),
       false,
     );
   });

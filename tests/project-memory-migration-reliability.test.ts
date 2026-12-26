@@ -65,7 +65,7 @@ describe("project memory migration reliability", () => {
     assert.equal(failed.failures[0].retryable, true);
     assert.equal(typeof failed.failures[0].code, "string");
     assert.equal(
-      fs.readdirSync(targetDir).some((name) => name.startsWith(".pi-hermes-migration-")),
+      fs.readdirSync(targetDir).some((name) => name.startsWith(".omp-hermes-migration-")),
       false,
     );
 
@@ -87,8 +87,8 @@ describe("project memory migration reliability", () => {
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.mkdirSync(targetDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, "MEMORY.md"), "legacy", "utf-8");
-    const dead = path.join(targetDir, ".pi-hermes-migration-999999-11111111-1111-4111-8111-111111111111.tmp");
-    const live = path.join(targetDir, `.pi-hermes-migration-${process.pid}-22222222-2222-4222-8222-222222222222.tmp`);
+    const dead = path.join(targetDir, ".omp-hermes-migration-999999-11111111-1111-4111-8111-111111111111.tmp");
+    const live = path.join(targetDir, `.omp-hermes-migration-${process.pid}-22222222-2222-4222-8222-222222222222.tmp`);
     fs.writeFileSync(dead, "abandoned", "utf-8");
     fs.writeFileSync(live, "active", "utf-8");
 

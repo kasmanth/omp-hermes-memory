@@ -71,7 +71,7 @@ async function allPathsUnder(root: string): Promise<string[]> {
 }
 
 function assertNoLockFiles(paths: string[]): void {
-  const offending = paths.filter((file) => file.includes(".pi-hermes-locks") || file.includes("skill-locks"));
+  const offending = paths.filter((file) => file.includes(".omp-hermes-locks") || file.includes("skill-locks"));
   assert.deepStrictEqual(offending, [], `lock files found inside protected root: ${offending.join(", ")}`);
 }
 
@@ -345,7 +345,7 @@ describe("SkillStore reliability", { concurrency: 1 }, () => {
     assert.ok(moved.success, moved.error);
 
     assertNoLockFiles(await allPathsUnder(worktree));
-    await fs.access(path.join(lockBaseDir, ".pi-hermes-locks.sqlite"));
+    await fs.access(path.join(lockBaseDir, ".omp-hermes-locks.sqlite"));
   });
 
   it("trust revocation during create wait refuses the create", async (t) => {
@@ -796,7 +796,7 @@ describe("SkillStore reliability", { concurrency: 1 }, () => {
       else process.env.PI_TIMING = previous;
     }
 
-    const timingLines = lines.filter((line) => line.includes("[pi-hermes-memory timing] skills.migrate-legacy:"));
+    const timingLines = lines.filter((line) => line.includes("[omp-hermes-memory timing] skills.migrate-legacy:"));
     assert.strictEqual(timingLines.length, 1, lines.join("\n"));
     assert.match(timingLines[0], /\d+ms/);
     for (const line of lines) {

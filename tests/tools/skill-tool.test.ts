@@ -493,12 +493,12 @@ describe("skill discovery wording (issue #244)", () => {
     const props = captured.parameters.toJsonSchema().properties;
 
     const descriptionHelp: string = props.description.description;
-    assert.match(descriptionHelp, /Pi indexes skills by this field alone/);
+    assert.match(descriptionHelp, /OMP indexes skills by this field alone/);
     assert.match(descriptionHelp, /trigger signals/);
     assert.match(descriptionHelp, /1024/);
 
     const whenToUseHelp: string = props.when_to_use.description;
-    assert.match(whenToUseHelp, /does not participate in Pi's skill index/);
+    assert.match(whenToUseHelp, /does not participate in OMP's skill index/);
 
     await cleanup();
   });
@@ -507,7 +507,7 @@ describe("skill discovery wording (issue #244)", () => {
     const captured = await captureTool();
     const text: string = captured.description;
 
-    assert.match(text, /Pi indexes skills by this field alone/);
+    assert.match(text, /OMP indexes skills by this field alone/);
     assert.match(text, /discoverable trigger signals belong in description/);
     assert.match(text, /"description": "Debug TypeScript build failures in this repo: tsc --noEmit errors/);
 

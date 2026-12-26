@@ -345,7 +345,7 @@ describe("buildChildPiPromptArgs", () => {
           childExtensionPaths: [
             configured,
             configured,
-            "~/.pi/agent/extensions/provider.ts",
+            "~/.omp/agent/extensions/provider.ts",
             "./relative-provider.ts",
             "git:github.com/example/provider-extension@v1",
             "npm:@example/provider-extension@1.0.0",
@@ -356,7 +356,7 @@ describe("buildChildPiPromptArgs", () => {
           "-p", "--no-session", "--no-extensions",
           "-e", OWN_EXTENSION_PATH,
           "-e", configured,
-          "-e", "~/.pi/agent/extensions/provider.ts",
+          "-e", "~/.omp/agent/extensions/provider.ts",
           "-e", "./relative-provider.ts",
           "-e", "git:github.com/example/provider-extension@v1",
           "-e", "npm:@example/provider-extension@1.0.0",
@@ -403,12 +403,12 @@ describe("resolveChildPiInvocation", () => {
       resolveChildPiInvocation(["-p", "--no-session", "hello"], {
         platform: "win32",
         execPath: "C:\\Program Files\\nodejs\\node.exe",
-        piCliPath: "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@earendil-works\\pi-coding-agent\\dist\\cli.js",
+        piCliPath: "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@oh-my-pi\\pi-coding-agent\\dist\\cli.js",
       }),
       {
         command: "C:\\Program Files\\nodejs\\node.exe",
         args: [
-          "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@earendil-works\\pi-coding-agent\\dist\\cli.js",
+          "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@oh-my-pi\\pi-coding-agent\\dist\\cli.js",
           "-p",
           "--no-session",
           "hello",

@@ -95,8 +95,8 @@ async function runLiveIndexPass(options: LiveIndexPassOptions): Promise<void> {
 /**
  * Schedule non-blocking indexing of the current live session.
  *
- * Pi emits message_end before it appends the finalized message to the JSONL
- * session file/session manager. Deferring briefly lets Pi persist the entry
+ * OMP emits message_end before it appends the finalized message to the JSONL
+ * session file/session manager. Deferring briefly lets OMP persist the entry
  * first, then we index any message ids not already present in SQLite. Multiple
  * message_end events in the same window coalesce into one all-missing sync.
  */

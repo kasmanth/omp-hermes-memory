@@ -5,7 +5,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, RegisteredCommand } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, RegisteredCommand } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import {
   createMaintenanceStatus,
   MAINTENANCE_STATUS_SLOT,

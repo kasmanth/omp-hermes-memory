@@ -12,7 +12,7 @@ Forked from [chandra447/pi-hermes-memory](https://github.com/chandra447/pi-herme
 
 Oh My Pi forgets everything when a session ends. This extension keeps project decisions, preferences and hard-won fixes in local Markdown files, indexes them with your past conversations in SQLite, and lets the agent search them in later sessions.
 
-OMP defaults: agent root `~/.omp/agent`, memory root `~/.omp/agent/omp-hermes-memory`, session index `~/.omp/agent/sessions`. Set `PI_CODING_AGENT_DIR` or `PI_CONFIG_DIR` to override them. S3-compatible storage is supported through `storage.backend = "s3"`.
+OMP defaults: agent root `~/.omp/agent`, memory root `~/.omp/agent/omp-hermes-memory`, session index `~/.omp/agent/sessions`. Set `PI_CODING_AGENT_DIR` or `PI_CONFIG_DIR` to override them. On first start, legacy data at `~/.pi/agent/pi-hermes-memory` is moved into the OMP memory root automatically. S3-compatible storage is supported through `storage.backend = "s3"`.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ Then, inside Oh My Pi:
 /learn-memory-tool       # a short tour of the memory tools
 ```
 
-Ask the agent to remember something, start a new session and ask for it back. Requires OMP 19.8.14 or newer. The upstream [documentation](https://chandra447.github.io/pi-hermes-memory/) applies with OMP's paths and `omp` CLI substituted for Pi's.
+Ask the agent to remember something, start a new session and ask for it back. Requires OMP 19.8.14 or newer. The upstream [documentation](https://chandra447.github.io/pi-hermes-memory/) applies with OMP paths and the `omp` CLI.
 
 ## OMP fork additions
 
@@ -41,7 +41,7 @@ This fork keeps a few OMP-specific behaviors on top of upstream:
 
 ## Configuration
 
-Default config file: `~/.omp/agent/omp-hermes-memory/omp-hermes-memory.json`. The legacy path `~/.omp/agent/hermes-memory-config.json` is still read.
+Default config file: `~/.omp/agent/omp-hermes-memory/omp-hermes-memory.json`. Legacy configs at `~/.omp/agent/hermes-memory-config.json` and `~/.pi/agent/hermes-memory-config.json` are still read.
 
 Storage defaults to local Markdown files. For S3-compatible storage, configure:
 
@@ -94,7 +94,7 @@ Behavior is specified with [OpenSpec](https://openspec.dev/) under `openspec/spe
 ```bash
 git clone https://github.com/kasmanth/omp-hermes-memory.git && cd omp-hermes-memory
 npm install
-npm run check && npm test       # or, with mise: mise run check && mise run test
+npm run check && npm test       # tests run with Bun; or, with mise: mise run check && mise run test
 ```
 
 ## Credits

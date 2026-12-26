@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as http from "node:http";
 import * as path from "node:path";
 import { MemoryStore } from "../../src/store/memory-store.js";
-import type { Api, Model } from "@earendil-works/pi-ai";
+import type { Api, Model } from "@oh-my-pi/pi-ai";
 import {
   applyReviewOperations,
   buildDirectReviewCompletionOptions,
@@ -28,10 +28,18 @@ import { rmTestDir } from "../helpers/cleanup.js";
 function mockModel(reasoning: boolean): Model<Api> {
   return {
     id: "test-model",
+    name: "test-model",
     provider: "test",
     api: "openai-completions",
+    baseUrl: "https://example.invalid/v1",
     reasoning,
-  } as Model<Api>;
+    input: ["text"],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: 8192,
+    maxTokens: 1024,
+    identity: { class: "openai" },
+    compat: {},
+  } as unknown as Model<Api>;
 }
 
 describe("buildDirectReviewCompletionOptions", () => {
@@ -452,7 +460,7 @@ describe("provider auth resolution", () => {
     assert.match(result.error ?? "", /upstream exploded/);
   });
 
-  it("points to a Pi upgrade only when the host cannot stream through the registry", async () => {
+  it("points to an OMP streamSimple-capable host only when the registry cannot stream", async () => {
     const unregistered = async () => {
       throw new Error("No API provider registered for api: kiro-api");
     };
@@ -460,7 +468,7 @@ describe("provider auth resolution", () => {
     const oldHost = await runReview(registryWithHeaderAuth({ Authorization: "Bearer k" }), unregistered);
     assert.strictEqual(oldHost.fallbackReason, "provider_error");
     assert.match(oldHost.error ?? "", /No API provider registered for api: kiro-api/);
-    assert.match(oldHost.error ?? "", /upgrade Pi to 0\.86\.0/);
+    assert.match(oldHost.error ?? "", /OMP build that exposes modelRegistry\.streamSimple/);
 
     // A host that can stream has nothing to upgrade: the hint would mislead.
     const newHost = await runReview(
@@ -468,7 +476,7 @@ describe("provider auth resolution", () => {
       unregistered,
     );
     assert.strictEqual(newHost.fallbackReason, "provider_error");
-    assert.doesNotMatch(newHost.error ?? "", /upgrade Pi/);
+    assert.doesNotMatch(newHost.error ?? "", /OMP build that exposes modelRegistry\.streamSimple/);
   });
 });
 
@@ -1287,7 +1295,7 @@ describe("response channel fallbacks (#197)", () => {
     assert.strictEqual(lines.length, 1);
     assert.match(lines[0]!, /Provider misconfiguration/);
     assert.match(lines[0]!, /thinking channel/);
-    assert.match(lines[0]!, /Ask your Pi to fix this as well/);
+    assert.match(lines[0]!, /Ask your OMP runtime to fix this as well/);
 
     // A second review sharing the state stays silent: the notice is log-once.
     await runWithDeps();
@@ -1677,7 +1685,9 @@ describe("opencode session header (#250)", () => {
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       contextWindow: 200000,
       maxTokens: 4096,
-    } as Model<Api>;
+      identity: { class: "anthropic" },
+      compat: { honorsClaudeCodeBetaKillSwitch: false },
+    } as unknown as Model<Api>;
 
     try {
       const result = await runDirectMemoryCompletion(
@@ -1702,7 +1712,7 @@ describe("opencode session header (#250)", () => {
       assert.ok(seen.length > 0, "gateway saw no request at all");
       assert.ok(
         seen.every((value) => value === "ses_opencode_route"),
-        `every request must carry the pi session id, saw ${JSON.stringify(seen)}`,
+        `every request must carry the OMP session id, saw ${JSON.stringify(seen)}`,
       );
       assert.strictEqual(result.ok, true);
       assert.strictEqual(result.appliedCount, 1);
@@ -1923,7 +1933,6 @@ describe("opencode scoping and session-id degradation", () => {
 
     assert.strictEqual(result.ok, true);
     assert.strictEqual(captured[0]?.["x-opencode-session"], "ses_opencode_route");
-    assert.strictEqual(captured[0]?.["x-opencode-client"], "pi");
   });
 
   it("scopes by provider id even when the host is somewhere else", async () => {
@@ -1946,7 +1955,6 @@ describe("opencode scoping and session-id degradation", () => {
     await run;
 
     assert.strictEqual(captured[0]?.["x-opencode-session"], undefined);
-    assert.strictEqual(captured[0]?.["x-opencode-client"], undefined);
   });
 
   it("adds no header when the session id is empty", async () => {

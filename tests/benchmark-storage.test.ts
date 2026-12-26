@@ -114,7 +114,7 @@ function runBench(args: string[] = [], env: NodeJS.ProcessEnv = {}): BenchRun {
 }
 
 function assertClean(tmp: string) {
-  const leftover = readdirSync(tmp).filter((name) => name.startsWith("pi-hermes-storage-bench-"));
+  const leftover = readdirSync(tmp).filter((name) => name.startsWith("omp-hermes-storage-bench-"));
   assert.deepEqual(leftover, [], "disposable temp root must be removed");
 }
 
@@ -228,8 +228,8 @@ describe("benchmark-storage", () => {
     const json = requireJson(run);
     assert.equal(run.status, 0, run.stderr);
     assert.equal(json.ok, true);
-    assert.match(run.stderr, /\[pi-hermes-memory timing\] database\.open: \d+ms/);
-    assert.match(run.stderr, /\[pi-hermes-memory timing\] database\.checkpoint: \d+ms/);
+    assert.match(run.stderr, /\[omp-hermes-memory timing\] database\.open: \d+ms/);
+    assert.match(run.stderr, /\[omp-hermes-memory timing\] database\.checkpoint: \d+ms/);
     assert.ok(!run.stdout.includes(sentinel) && !run.stderr.includes(sentinel));
     assertClean(run.runTmp);
   });

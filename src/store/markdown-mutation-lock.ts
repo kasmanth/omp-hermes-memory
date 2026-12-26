@@ -13,7 +13,7 @@ export async function canonicalMarkdownIdentity(filePath: string): Promise<strin
 }
 
 function mutationLock(identity: string) {
-  const dbPath = path.join(path.dirname(path.dirname(identity)), ".pi-hermes-locks.sqlite");
+  const dbPath = path.join(path.dirname(path.dirname(identity)), ".omp-hermes-locks.sqlite");
   return { dbPath, key: `mutation:${identity}` };
 }
 
@@ -34,7 +34,7 @@ const acquire = Effect.fn("markdown.acquire")(function* (filePath: string) {
       const coordinator = AtomicLockCoordinator.shared(dbPath);
       const lease = coordinator.tryAcquire(key, { staleMs: MUTATION_STALE_MS });
       if (lease) return lease;
-      // Keep the shared handle alive across retries if the last Pi session closes.
+      // Keep the shared handle alive across retries if the last OMP session closes.
       releaseWaiter ??= AtomicLockCoordinator.registerSession();
       if ((yield* Clock.currentTimeMillis) >= deadline) {
         return yield* Effect.fail(new Error(`Memory mutation already in progress for ${identity}`));

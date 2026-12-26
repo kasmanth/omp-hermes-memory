@@ -14,7 +14,7 @@ import {
   type SkillBatchActionResult,
 } from "../../src/handlers/skills-command.js";
 import type { SkillIndex, SkillResult } from "../../src/types.js";
-import { assertPiTuiAccepts } from "../helpers/pi-tui-render.js";
+import { assertTuiRowsFit } from "../helpers/tui-render.js";
 
 const SAMPLE_SKILLS: SkillIndex[] = [
   {
@@ -945,7 +945,7 @@ describe("SkillsManagerModal host compatibility", () => {
         projectName: "demo-project",
       },
     );
-    assertPiTuiAccepts(modal, 100, 60);
+    assertTuiRowsFit(modal, 100);
   });
 
   it("uses host size when present and tolerates a missing requestRender", () => {

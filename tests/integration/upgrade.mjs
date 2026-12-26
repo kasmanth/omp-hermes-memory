@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { SessionManager } from '@earendil-works/pi-coding-agent';
+import { SessionManager } from '@oh-my-pi/pi-coding-agent';
 
 const [install, phase, mode] = process.argv.slice(2);
 const root = process.env.PI_CODING_AGENT_DIR;
@@ -19,9 +19,9 @@ if (phase === 'seed') {
   }));
 }
 const previous = await readFile(config, 'utf8');
-const sdk = import.meta.resolve('@earendil-works/pi-coding-agent');
-const { loadExtensions } = await import(new URL('./core/extensions/loader.js', sdk).href);
-const entry = join(install, 'node_modules/pi-hermes-memory/src/index.ts');
+const sdk = import.meta.resolve('@oh-my-pi/pi-coding-agent/extensibility/extensions/loader');
+const { loadExtensions } = await import(sdk);
+const entry = join(install, 'node_modules/omp-hermes-memory/src/index.ts');
 const loaded = await loadExtensions([entry], cwd);
 assert.deepEqual(loaded.errors, []);
 const [extension] = loaded.extensions;

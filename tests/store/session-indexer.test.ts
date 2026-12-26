@@ -554,7 +554,7 @@ describe('session-indexer', () => {
         messages: [{
           id: 'review-message',
           role: 'user',
-          content: '<file name="/tmp/pi-hermes-prompt-abc123/prompt.md">\nReview the conversation above.',
+          content: '<file name="/tmp/omp-hermes-prompt-abc123/prompt.md">\nReview the conversation above.',
           timestamp: '2026-05-03T00:01:00Z',
         }],
       });
@@ -569,8 +569,8 @@ describe('session-indexer', () => {
       // per-OS: `/tmp` on Linux, `/var/folders/<xx>/<yy>/T` on macOS, `%TEMP%`
       // on Windows. Only the Linux shape was matched before.
       const fileRefs: Array<[string, string]> = [
-        ['macos-background-review', '/var/folders/xy/zzz123/T/pi-hermes-prompt-Ab12Cd/prompt.md'],
-        ['windows-background-review', 'C:\\Users\\me\\AppData\\Local\\Temp\\pi-hermes-prompt-Ef34Gh\\prompt.md'],
+        ['macos-background-review', '/var/folders/xy/zzz123/T/omp-hermes-prompt-Ab12Cd/prompt.md'],
+        ['windows-background-review', 'C:\\Users\\me\\AppData\\Local\\Temp\\omp-hermes-prompt-Ef34Gh\\prompt.md'],
       ];
       for (const [id, fileRef] of fileRefs) {
         indexSession(dbManager, {
@@ -612,7 +612,7 @@ describe('session-indexer', () => {
           {
             id: 'review-prompt',
             role: 'user',
-            content: '<file name="/tmp/pi-hermes-prompt-abc123/prompt.md">\nReview the conversation above.',
+            content: '<file name="/tmp/omp-hermes-prompt-abc123/prompt.md">\nReview the conversation above.',
             timestamp: '2026-05-03T00:01:00Z',
           },
         ],
@@ -636,7 +636,7 @@ describe('session-indexer', () => {
         messages: [{
           id: 'file-backed-message',
           role: 'user',
-          content: '<file name="/tmp/pi-hermes-prompt-abc123/prompt.md">\nA real session that attached that file.',
+          content: '<file name="/tmp/omp-hermes-prompt-abc123/prompt.md">\nA real session that attached that file.',
           timestamp: '2026-05-03T00:01:00Z',
         }],
       });
@@ -664,7 +664,7 @@ describe('session-indexer', () => {
         messages: [{
           id: 'quote-message',
           role: 'user',
-          content: "grep -n 'pi-hermes-prompt-' src/handlers/pi-child-process.ts",
+          content: "grep -n 'omp-hermes-prompt-' src/handlers/pi-child-process.ts",
           timestamp: '2026-05-03T00:01:00Z',
         }],
       });

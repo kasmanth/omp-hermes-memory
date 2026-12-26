@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ExtensionAPI, ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI, ExtensionCommandContext } from '@oh-my-pi/pi-coding-agent/extensibility/extensions/types';
 import { createMaintenanceStatus, MAINTENANCE_STATUS_SLOT } from '../../src/handlers/maintenance-status.js';
 import { DatabaseManager } from '../../src/store/db.js';
 import { readActiveSessionHistoryProgress } from '../../src/store/session-history-owner.js';

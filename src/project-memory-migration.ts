@@ -5,8 +5,8 @@ import { ENTRY_DELIMITER, MEMORY_FILE } from "./constants.ts";
 import { measureLifecycleSync } from "./lifecycle-timing.ts";
 import { tryAcquireMarkdownMutationLock } from "./store/markdown-mutation-lock.ts";
 
-const MIGRATION_TEMP_PREFIX = ".pi-hermes-migration-";
-const MIGRATION_TEMP_PATTERN = /^\.pi-hermes-migration-(\d+)-[0-9a-fA-F-]{36}\.tmp$/;
+const MIGRATION_TEMP_PREFIX = ".omp-hermes-migration-";
+const MIGRATION_TEMP_PATTERN = /^\.omp-hermes-migration-(\d+)-[0-9a-fA-F-]{36}\.tmp$/;
 
 export type ProjectMemoryFailureCode = "read-failed" | "write-failed" | "rename-failed";
 

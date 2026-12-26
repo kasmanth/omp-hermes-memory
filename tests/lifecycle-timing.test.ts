@@ -45,8 +45,8 @@ describe("lifecycle timing", () => {
       assert.equal(measureLifecycleSync("database.open", () => "ok", options), "ok");
       assert.equal(await measureLifecycle("shutdown.flush", async () => "done", options), "done");
       assert.deepEqual(lines, [
-        "[pi-hermes-memory timing] database.open: 12ms",
-        "[pi-hermes-memory timing] shutdown.flush: 19ms",
+        "[omp-hermes-memory timing] database.open: 12ms",
+        "[omp-hermes-memory timing] shutdown.flush: 19ms",
       ]);
     } finally {
       if (previous === undefined) delete process.env.PI_TIMING;
@@ -69,8 +69,8 @@ describe("lifecycle timing", () => {
       asyncError,
     );
     assert.deepEqual(lines, [
-      "[pi-hermes-memory timing] backfill.callback: 2ms",
-      "[pi-hermes-memory timing] live-index.callback: 3ms",
+      "[omp-hermes-memory timing] backfill.callback: 2ms",
+      "[omp-hermes-memory timing] live-index.callback: 3ms",
     ]);
   });
 });

@@ -13,8 +13,8 @@ import { openSqliteDatabase } from "./store/sqlite/index.ts";
 
 const DATABASE_FILES = ["sessions.db", "sessions.db-wal", "sessions.db-shm"] as const;
 const DATABASE_MIGRATION_PENDING_FILE = ".sessions-db-migration-pending";
-const MIGRATION_TEMP_PREFIX = ".pi-hermes-migration-";
-const MIGRATION_TEMP_PATTERN = /^\.pi-hermes-migration-(\d+)-[0-9a-fA-F-]{36}\.tmp$/;
+const MIGRATION_TEMP_PREFIX = ".omp-hermes-migration-";
+const MIGRATION_TEMP_PATTERN = /^\.omp-hermes-migration-(\d+)-[0-9a-fA-F-]{36}\.tmp$/;
 
 export type DatabaseMigrationFailureCode =
   | "migration-in-progress"
@@ -306,7 +306,7 @@ const acquireMigrationLease = Effect.fn("migration.acquireLease")(function* (
   targetRoot: string,
   signal?: AbortSignal,
 ) {
-  const coordinator = AtomicLockCoordinator.shared(path.join(targetRoot, ".pi-hermes-locks.sqlite"));
+  const coordinator = AtomicLockCoordinator.shared(path.join(targetRoot, ".omp-hermes-locks.sqlite"));
   const sourceIdentity = canonicalStoragePathSync(path.join(legacyRoot, "sessions.db"));
   const targetIdentity = canonicalStoragePathSync(path.join(targetRoot, "sessions.db"));
   const key = `extension-root-migration:${sourceIdentity}:${targetIdentity}`;
@@ -1033,8 +1033,8 @@ async function migrateDatabaseGenerationLocked(
 }
 
 /**
- * Move legacy extension assets from ~/.pi/agent/memory into
- * ~/.pi/agent/pi-hermes-memory. Existing destination files win.
+ * Move legacy extension assets from ~/.omp/agent/memory or the old Pi data
+ * directory into ~/.omp/agent/omp-hermes-memory. Existing destination files win.
  */
 export async function migrateExtensionRoot(
   legacyRoot: string,

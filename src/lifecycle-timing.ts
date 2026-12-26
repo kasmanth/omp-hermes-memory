@@ -19,7 +19,7 @@ function recordDuration(
     const now = options.now ?? Date.now;
     const log = options.log ?? ((line: string) => console.error(line));
     const durationMs = Math.max(0, Math.round(now() - startedAt));
-    log(`[pi-hermes-memory timing] ${label}: ${durationMs}ms`);
+    log(`[omp-hermes-memory timing] ${label}: ${durationMs}ms`);
   } catch {
     // Profiling must not alter lifecycle behavior.
   }

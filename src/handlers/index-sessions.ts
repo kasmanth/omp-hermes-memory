@@ -35,7 +35,7 @@ export function registerIndexSessionsCommand(
   const sessionsDir = options.sessionsDir ?? SESSIONS_DIR;
 
   pi.registerCommand("memory-index-sessions", {
-    description: "Import past Pi sessions into the search database",
+    description: "Import past OMP sessions into the search database",
     handler: async (_args, ctx: ExtensionCommandContext) => {
       ctx.ui.notify('🔍 Scanning session directories...', 'info');
 

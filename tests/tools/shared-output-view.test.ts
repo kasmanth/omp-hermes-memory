@@ -1,19 +1,20 @@
 import { describe, it } from "node:test";
 import * as assert from "node:assert/strict";
-import { initTheme } from "@earendil-works/pi-coding-agent";
-import { Box, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import {
   createSharedToolResultRenderer,
   type SharedOutputView,
 } from "../../src/tools/shared-output-view.js";
-import { assertPiTuiAccepts } from "../helpers/pi-tui-render.js";
+import { Box, assertTuiRowsFit } from "../helpers/tui-render.js";
+import { visibleWidth } from "../../src/tui-compat.js";
 import {
   memoryResultView,
   searchResultView,
   skillResultView,
 } from "../../src/tools/tool-result-views.js";
 
-initTheme();
+interface Component {
+  render(width: number): string[];
+}
 
 function fakeTheme() {
   return {
@@ -361,7 +362,7 @@ describe("tool-specific summaries", () => {
     assert.doesNotMatch(collapsed, /^failure:/);
   });
 
-  it("renders emoji results without exceeding the real Pi TUI viewport", () => {
+  it("renders emoji results within the host viewport", () => {
     const backgroundOpen = "\x1b[48;2;40;50;40m";
     const theme = {
       fg: (_color: string, text: string): string => text,
@@ -375,7 +376,7 @@ describe("tool-specific summaries", () => {
         theme,
         { isError: false },
       ));
-      assertPiTuiAccepts(box, 40);
+      assertTuiRowsFit(box, 40);
     }
   });
 

@@ -1,8 +1,8 @@
 /**
- * SQLite schema for pi-hermes-memory v0.4
+ * SQLite schema for omp-hermes-memory
  *
  * Tables:
- * - sessions — Pi session metadata
+ * - sessions — OMP session metadata
  * - session_files — indexed JSONL metadata for incremental backfill
  * - messages — all conversation messages
  * - message_fts — FTS5 index for full-text search across messages

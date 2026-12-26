@@ -349,7 +349,7 @@ manager.close();
       if (previousTiming === undefined) delete process.env.PI_TIMING;
       else process.env.PI_TIMING = previousTiming;
     }
-    const quickCheckLines = lines.filter((line) => line.includes('[pi-hermes-memory timing] database.quick-check:'));
+    const quickCheckLines = lines.filter((line) => line.includes('[omp-hermes-memory timing] database.quick-check:'));
     assert.equal(quickCheckLines.length, 1);
   });
 

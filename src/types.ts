@@ -14,16 +14,16 @@ export type ReviewTransport = "direct" | "subprocess";
 
 /**
  * Where project-scoped skills are written.
- * - "home": ~/.pi/agent/projects-memory/<project>/skills (personal, default)
- * - "repo": <worktreeTop>/.agents/skills (committable, team-shared). Pi
+ * - "home": ~/.omp/agent/projects-memory/<project>/skills (personal, default)
+ * - "repo": <worktreeTop>/.agents/skills (committable, team-shared). OMP
  *   discovers `.agents/skills` itself from the cwd and its ancestors up to the
  *   git root, and asks for project trust from any subfolder, so this extension
- *   never contributes that directory to Pi. Writes there are refused unless
+ *   never contributes that directory to OMP. Writes there are refused unless
  *   `ctx.isProjectTrusted()` reports trust; outside a Git worktree repo mode
  *   stays on the home store.
  * While "repo" is active the home store stays readable as a fallback. The
  * reverse is not true: switching back to "home" makes repo skills invisible to
- * this store (Pi still loads them itself in a trusted checkout).
+ * this store (OMP still loads them itself in a trusted checkout).
  */
 export type ProjectSkillsLocation = "home" | "repo";
 
@@ -70,7 +70,7 @@ export interface MemoryConfig {
 
   /** Override extension storage directory. Default: ~/.omp/agent/omp-hermes-memory */
   memoryDir?: string;
-  /** Directory for project-scoped memory (relative to ~/.pi/agent). Default: "projects-memory" */
+  /** Directory for project-scoped memory (relative to ~/.omp/agent). Default: "projects-memory" */
   projectsMemoryDir?: string;
   /** Session search configuration. Default: { variant: "legacy" } */
   sessionSearch?: SessionSearchConfig;
@@ -82,7 +82,7 @@ export interface MemoryConfig {
   llmFallbackModels?: string[];
   /** Override thinking level used for child pi -p subprocess LLM calls. Default: unset */
   llmThinkingOverride?: ThinkingLevel;
-  /** Trusted Pi extension sources required by child processes, such as custom providers or auth adapters. */
+  /** Trusted OMP extension sources required by child processes, such as custom providers or auth adapters. */
   childExtensionPaths?: string[];
   /** Strategy when memory is full. Default: auto-consolidate */
   memoryOverflowStrategy?: MemoryOverflowStrategy;
@@ -147,19 +147,19 @@ export interface MemoryConfig {
   standingInstructionsEnabled: boolean;
   /**
    * Offer this extension's procedural skills to the agent: the skill_manage tool, the skill
-   * directories contributed to Pi, and the skill guidance in the built-in memory policy. Default: true
+   * directories contributed to OMP, and the skill guidance in the built-in memory policy. Default: true
    */
   skillsEnabled: boolean;
   /** Expose the skill_manage tool to the agent. Default: true */
   skillToolEnabled?: boolean;
   /**
    * Where project-scoped skills are written: "home" (personal, default) or
-   * "repo" (<worktreeTop>/.agents/skills, committable and team-shared). Pi
+   * "repo" (<worktreeTop>/.agents/skills, committable and team-shared). OMP
    * loads that directory natively after the project is trusted, so repo mode
-   * only writes when Pi reports the project as trusted; outside a Git worktree
+   * only writes when OMP reports the project as trusted; outside a Git worktree
    * it stays on the home store. While "repo" is active the home store stays
    * readable; switching back to "home" hides repo-stored skills from this
-   * store (Pi still loads them itself where it is trusted). Default: "home".
+   * store (OMP still loads them itself where it is trusted). Default: "home".
    */
   projectSkillsLocation?: ProjectSkillsLocation;
   /**
@@ -177,7 +177,7 @@ export interface MemoryConfig {
    * also skip whole directories regardless of content.
    */
   sessionIndexExclude?: string[];
-  /** Exact Pi custom message types treated as user input by memory and session search. */
+  /** Exact OMP custom message types treated as user input by memory and session search. */
   userMessageCustomTypes?: string[];
   /** Durable storage backend. Default: local Markdown files. */
   storage?: MemoryStorageConfig;
@@ -281,7 +281,7 @@ export interface SkillIndex {
   path: string;
   /** Active project name for project-scoped skills */
   projectName?: string;
-  /** Pi skill slug stored in frontmatter and folder name */
+  /** OMP skill slug stored in frontmatter and folder name */
   name: string;
   /** Optional human-friendly title preserved for UI output */
   displayName?: string;
@@ -314,7 +314,7 @@ export interface SkillResult {
 }
 
 /**
- * Extract displayable text from a Pi session entry message.
+ * Extract displayable text from a OMP session entry message.
  *
  * Accepts any value — returns null for non-message entries (BashExecutionMessage,
  * NotificationMessage, etc.) that lack a `content` property.

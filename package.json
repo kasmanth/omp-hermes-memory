@@ -15,14 +15,9 @@
     "README.md",
     "LICENSE"
   ],
-  "pi": {
-    "extensions": [
-      "./src/index.ts"
-    ]
-  },
   "omp": {
     "version": "0.1.0",
-    "description": "Persistent memory, session search, and skills for Oh My Pi with pi-hermes-memory storage compatibility.",
+    "description": "Persistent memory, session search, and skills for Oh My Pi.",
     "extensions": [
       "./src/index.ts"
     ]
@@ -30,13 +25,12 @@
   "scripts": {
     "check": "node scripts/ensure-dev.mjs check && node scripts/check-effect-conventions.mjs && tsc --noEmit",
     "check:min-sdk": "node scripts/ensure-dev.mjs check && node scripts/check-min-sdk.mjs",
-    "check:production": "node scripts/check-production-install.mjs",
+    "check:production": "bun scripts/check-production-install.mjs",
     "check:spec": "node scripts/check-openspec.mjs",
     "test": "node scripts/ensure-dev.mjs test && node scripts/run-tests.mjs"
   },
   "keywords": [
-    "pi-package",
-    "pi-extension",
+    "omp-extension",
     "memory",
     "persistent-memory",
     "session-search",
@@ -66,9 +60,6 @@
     "@oh-my-pi/pi-coding-agent": ">=19.8.14"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "^0.80.10",
-    "@earendil-works/pi-coding-agent": "^0.80.10",
-    "@earendil-works/pi-tui": "^0.80.10",
     "@oh-my-pi/omptype": "^19.8.14",
     "@oh-my-pi/pi-ai": "^19.8.14",
     "@oh-my-pi/pi-coding-agent": "^19.8.14",

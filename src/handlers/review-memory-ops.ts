@@ -147,7 +147,6 @@ export type DirectReviewContext = Pick<ExtensionContext, "model" | "modelRegistr
 // passing sessionId would also start sending an OpenAI session_id header to
 // every OpenAI Responses user.
 const OPENCODE_SESSION_HEADER = "x-opencode-session";
-const OPENCODE_CLIENT_HEADER = "x-opencode-client";
 const OPENCODE_HOST = "opencode.ai";
 
 function matchesHost(baseUrl: string | undefined, expectedHost: string): boolean {
@@ -168,24 +167,31 @@ function readSessionId(sessionManager: DirectReviewContext["sessionManager"]): s
   }
 }
 
+function isOpenCodeModel(model: Model<Api>): boolean {
+  return model.provider === "opencode"
+    || model.provider === "opencode-go"
+    || matchesHost(model.baseUrl, OPENCODE_HOST);
+}
+
+function configuredSessionHeader(headers: DirectRequestHeaders): string | undefined {
+  for (const [key, value] of Object.entries(headers ?? {})) {
+    if (key.toLowerCase() === OPENCODE_SESSION_HEADER && typeof value === "string" && value.trim()) {
+      return value;
+    }
+  }
+  return undefined;
+}
+
 /** Returns a copy whenever a header is added: the registry hands out a shared
- * object, and the credential-rotation comparison below must not read hermes'
- * own header as a credential change.
- *
- * An operator-configured session header short-circuits both additions, so that
- * request carries no client header. pi keeps its client header in that case.
- * The divergence is deliberate, because honouring the operator's session id
- * completely is the more predictable contract. */
+ * object, and the credential-rotation comparison below must not read our own
+ * header as a credential change. An operator-configured session header wins. */
 function directRequestHeaders(
   model: Model<Api>,
   headers: DirectRequestHeaders,
   sessionId: string | undefined,
 ): DirectRequestHeaders {
   if (!sessionId) return headers;
-  const isOpenCode = model.provider === "opencode"
-    || model.provider === "opencode-go"
-    || matchesHost(model.baseUrl, OPENCODE_HOST);
-  if (!isOpenCode) return headers;
+  if (!isOpenCodeModel(model)) return headers;
   const alreadySet = Object.keys(headers ?? {}).some(
     (key) => key.toLowerCase() === OPENCODE_SESSION_HEADER,
   );
@@ -193,7 +199,6 @@ function directRequestHeaders(
   return {
     ...headers,
     [OPENCODE_SESSION_HEADER]: sessionId,
-    [OPENCODE_CLIENT_HEADER]: "pi",
   };
 }
 
@@ -209,11 +214,16 @@ export function buildDirectReviewCompletionOptions(
     headers: directRequestHeaders(model, auth.headers, sessionId),
     signal,
   };
+  // OMP's inference header layer owns x-opencode-session for native OpenCode
+  // providers and overwrites any manual copy with options.sessionId.
+  if (sessionId && isOpenCodeModel(model) && (model.provider === "opencode" || model.provider === "opencode-go")) {
+    options.sessionId = configuredSessionHeader(auth.headers) ?? sessionId;
+  }
   if (model.reasoning && thinking && thinking !== "off") {
     options.reasoning = thinking as SimpleStreamOptions["reasoning"];
   }
   return options;
-}
+};
 
 export function resolveReviewModel(
   ctxModel: Model<Api> | undefined,
@@ -326,7 +336,7 @@ function sameRequestAuth(left: DirectReviewAuth, right: DirectReviewAuth): boole
 
 /**
  * Resolve request auth through the public ModelRegistry API. Resolve it again
- * after an auth rejection so Pi can supply refreshed credentials when its
+ * after an auth rejection so OMP can supply refreshed credentials when its
  * registry supports that, without reaching into version-sensitive internals.
  */
 export async function resolveRequestAuth(
@@ -753,15 +763,14 @@ function notifyThinkingChannelProvider(
     : "the active model";
   const sink = deps.onProviderNotice ?? ((message: string) => console.warn(message));
   sink(
-    `[pi-hermes-memory] Provider misconfiguration: ${modelRef} returned the whole answer in its thinking channel and left the answer channel empty. `
+    `[omp-hermes-memory] Provider misconfiguration: ${modelRef} returned the whole answer in its thinking channel and left the answer channel empty. `
       + "This usually means server-side thinking is forced on for this provider (for example a vLLM server started with DEFAULT_THINKING=max). "
       + "Review recovery from the thinking channel is best-effort and can miss saves. "
-      + "Ask your Pi to fix this as well.",
+      + "Ask your OMP runtime to fix this as well.",
   );
 }
 
-/** `ModelRegistry.streamSimple` as hosts >= 0.86.0 expose it (earendil-works/pi#8964).
- * Older hosts, and the pinned dev dependency, type the registry without it. */
+/** Optional `ModelRegistry.streamSimple` used to reach extension-registered providers. */
 type RegistryStreamSimple = (
   model: Model<Api>,
   context: Context,
@@ -773,7 +782,7 @@ type RegistryStreamSimple = (
  * an api id; this tells the user what to do about it. */
 function withHostUpgradeHint(message: string, hostCanStream: boolean): string {
   if (hostCanStream || !/No API provider registered for api/i.test(message)) return message;
-  return `${message} (this provider is registered by an extension; upgrade Pi to 0.86.0 or later so direct memory completions can use it)`;
+  return `${message} (this provider is registered by an extension; use an OMP build that exposes modelRegistry.streamSimple so direct memory completions can use it)`;
 }
 
 class DirectCompletionError extends Data.TaggedError("DirectCompletionError")<{
@@ -896,7 +905,7 @@ const runDirectMemoryCompletionEffect = Effect.fn("reviewMemoryOps.runDirectMemo
           )).then(
             (response) => {
               linked.dispose();
-              // Pi reports provider failures as an error message, not a throw: HTTP
+              // OMP reports provider failures as an error message, not a throw: HTTP
               // errors from any provider, and setup failures (unknown or unconfigured
               // provider) from hosts that stream through the model registry. Settling
               // them here keeps the cause on the result; left alone they parse as
@@ -927,7 +936,7 @@ const runDirectMemoryCompletionEffect = Effect.fn("reviewMemoryOps.runDirectMemo
       }
 
       // Thrown failures and error assistant responses share this path. API keys
-      // and OAuth headers can both rotate, so re-resolve through Pi and retry
+      // and OAuth headers can both rotate, so re-resolve through OMP and retry
       // once only when the effective request auth actually changed; otherwise
       // this is a real auth problem and the subprocess fallback should handle
       // it (#139).

@@ -1,9 +1,9 @@
 /**
- * The Promise boundary between Pi's callback API and Effect programs.
+ * The Promise boundary between OMP's callback API and Effect programs.
  *
  * Two kinds of interruption reach this boundary:
  * - the caller's `AbortSignal` aborted: reject with `signal.reason`, which is
- *   what Pi callers and existing tests expect (plain `Effect.runPromise`
+ *   what OMP callers and existing tests expect (plain `Effect.runPromise`
  *   rejects with a generic "All fibers interrupted" error);
  * - the extension shut down (runtime disposal, `TaskOwner.close`): reject with
  *   the closed-session error that callers already recognise.
