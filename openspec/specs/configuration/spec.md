@@ -6,7 +6,7 @@ Loads extension settings from the agent-root JSON config file, applies defaults,
 ## Requirements
 
 ### Requirement: Configuration file location and loading
-The extension SHALL read its configuration from `hermes-memory-config.json` under the agent root, where the agent root is the resolved `PI_CODING_AGENT_DIR` environment variable or `~/.pi/agent` when unset or blank. Missing, empty, malformed, or unreadable files SHALL fall back to the complete default configuration, and partial files SHALL override only the keys they provide while unknown keys are ignored.
+The extension SHALL read `omp-hermes-memory.json` under `<home>/.omp/agent/omp-hermes-memory` when present, using `PI_CODING_AGENT_DIR` as the agent-root override. Missing, empty, malformed, or unreadable files SHALL fall back to defaults, and partial files SHALL override only provided keys while unknown keys are ignored.
 
 #### Scenario: Missing config file returns defaults
 - **WHEN** no configuration file exists at the configured path
@@ -24,8 +24,15 @@ The extension SHALL read its configuration from `hermes-memory-config.json` unde
 - **WHEN** the configuration file contains keys not defined by the extension
 - **THEN** those keys are ignored and known keys still load normally
 
+### Requirement: Legacy configuration fallback
+When the primary configuration file is absent, the extension SHALL read `hermes-memory-config.json` under the agent root or the legacy Pi agent root.
+
+#### Scenario: Legacy config is used when primary is missing
+- **WHEN** `omp-hermes-memory.json` is absent and `hermes-memory-config.json` exists
+- **THEN** loading reads the legacy config file
+
 ### Requirement: Agent root and home expansion
-The extension SHALL resolve the agent root from `PI_CODING_AGENT_DIR` after trimming, expanding a leading `~` or `~/` against the user home directory, and resolving to an absolute path; when the variable is unset or whitespace-only it SHALL use `~/.pi/agent`. The resolved agent root SHALL remain fixed for the lifetime of the loaded extension process.
+The extension SHALL resolve the agent root from `PI_CODING_AGENT_DIR` after trimming, expanding a leading `~` or `~/` against the user home directory, and resolving to an absolute path; when the variable is unset or whitespace-only it SHALL use `~/.omp/agent`. The resolved agent root SHALL remain fixed for the lifetime of the loaded extension process.
 
 #### Scenario: Environment override takes precedence
 - **WHEN** `PI_CODING_AGENT_DIR` is set to `/tmp/pi-agent-dir`
@@ -33,7 +40,7 @@ The extension SHALL resolve the agent root from `PI_CODING_AGENT_DIR` after trim
 
 #### Scenario: Unset or blank environment falls back
 - **WHEN** `PI_CODING_AGENT_DIR` is unset or contains only whitespace
-- **THEN** the agent root is `<home>/.pi/agent`
+- **THEN** the agent root is `<home>/.omp/agent`
 
 #### Scenario: Home-relative environment value is expanded
 - **WHEN** `PI_CODING_AGENT_DIR` is `~/custom-pi-agent`
@@ -239,11 +246,11 @@ The extension SHALL default `userMessageCustomTypes` to an empty list and accept
 - **THEN** the effective list is empty
 
 ### Requirement: Memory directory normalization
-The extension SHALL normalize `memoryDir` by trimming, expanding `~`, normalizing absolute paths, and resolving relative paths against the agent root; blank or invalid values SHALL leave storage at the default `<agentRoot>/pi-hermes-memory`. A `memoryDir` that resolves to the legacy `<agentRoot>/memory` root SHALL also select the default `<agentRoot>/pi-hermes-memory` storage root and enable legacy-root migration.
+The extension SHALL normalize `memoryDir` by trimming, expanding `~`, normalizing absolute paths, and resolving relative paths against the agent root; blank or invalid values SHALL leave storage at the default `<agentRoot>/omp-hermes-memory`. A `memoryDir` that resolves to the legacy `<agentRoot>/memory` root SHALL also select the default `<agentRoot>/omp-hermes-memory` storage root and enable legacy-root migration.
 
 #### Scenario: Home-relative memory directory expands
-- **WHEN** `memoryDir` is `~/.pi/agent/pi-hermes-memory`
-- **THEN** the effective memory directory is `<home>/.pi/agent/pi-hermes-memory`
+- **WHEN** `memoryDir` is `~/.omp/agent/omp-hermes-memory`
+- **THEN** the effective memory directory is `<home>/.omp/agent/omp-hermes-memory`
 
 #### Scenario: Relative memory directory resolves against agent root
 - **WHEN** `memoryDir` is `custom-memory-root`
@@ -251,7 +258,7 @@ The extension SHALL normalize `memoryDir` by trimming, expanding `~`, normalizin
 
 #### Scenario: Legacy memory directory alias selects the current root
 - **WHEN** `memoryDir` resolves to `<agentRoot>/memory`
-- **THEN** the effective storage root is `<agentRoot>/pi-hermes-memory` and legacy-root migration runs
+- **THEN** the effective storage root is `<agentRoot>/omp-hermes-memory` and legacy-root migration runs
 
 ### Requirement: Projects directory validation
 The extension SHALL accept `projectsMemoryDir` only as a single safe directory name inside the agent root. Relative single segments and absolute paths under the agent root SHALL normalize to that segment; empty, multi-segment, parent-traversal, or outside-root values SHALL be ignored and keep `projects-memory`.

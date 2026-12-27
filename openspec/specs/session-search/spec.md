@@ -199,7 +199,7 @@ The extension SHALL default anchor `limit` to 50 and cap it at 100, requiring a 
 - **THEN** parsing fails with `Invalid cwd. Provide a non-empty path.`
 
 ### Requirement: Anchor sessions directory
-The extension SHALL default anchor search to `<agent root>/sessions`, where the agent root is `PI_CODING_AGENT_DIR` if set or `~/.pi/agent`, or to an explicitly supplied sessions directory, and SHALL NOT honor `PI_CODING_AGENT_SESSION_DIR` for anchor search.
+The extension SHALL default anchor search to `<agent root>/sessions`, where the agent root is `PI_CODING_AGENT_DIR` if set or `~/.omp/agent`, or to an explicitly supplied sessions directory, and SHALL NOT honor `PI_CODING_AGENT_SESSION_DIR` for anchor search.
 
 #### Scenario: Default anchor directory
 - **WHEN** anchor mode is registered without an explicit sessions directory

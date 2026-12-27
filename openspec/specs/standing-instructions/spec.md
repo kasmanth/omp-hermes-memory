@@ -6,11 +6,11 @@ Defines the user-authored standing-instructions file, its parsing, validation, p
 ## Requirements
 
 ### Requirement: Storage location and toggle
-The extension SHALL store standing instructions in `STANDING.md` inside the global memory directory (`<AGENT_ROOT>/pi-hermes-memory`, where `AGENT_ROOT` defaults to `~/.pi/agent` and is overridden by `PI_CODING_AGENT_DIR`); `standingInstructionsEnabled` SHALL default to `true`, and setting it to `false` SHALL disable loading, injection, and `/memory-pin` registration without creating or altering the file.
+The extension SHALL store standing instructions in `STANDING.md` inside the global memory directory (`<AGENT_ROOT>/omp-hermes-memory`, where `AGENT_ROOT` defaults to `~/.omp/agent` and is overridden by `PI_CODING_AGENT_DIR`); `standingInstructionsEnabled` SHALL default to `true`, and setting it to `false` SHALL disable loading, injection, and `/memory-pin` registration without creating or altering the file.
 
 #### Scenario: Default storage path
 - **WHEN** the extension starts with no custom `memoryDir` and standing instructions enabled
-- **THEN** pinned rules are read from and written to `<AGENT_ROOT>/pi-hermes-memory/STANDING.md`
+- **THEN** pinned rules are read from and written to `<AGENT_ROOT>/omp-hermes-memory/STANDING.md`
 
 #### Scenario: Standing instructions disabled
 - **WHEN** `standingInstructionsEnabled` is `false`

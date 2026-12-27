@@ -164,10 +164,10 @@ The extension SHALL index a live session from its persisted JSONL file when the 
 - **THEN** only the new message is added and a third index makes no changes
 
 ### Requirement: Ephemeral review session cleanup
-The extension SHALL remove already-indexed sessions that have no recorded session-file row and contain a user message referencing an attachment file whose name matches `pi-hermes-prompt-%prompt.md`, deleting both messages and session rows and returning the number of sessions removed; it SHALL keep file-backed sessions, file-less sessions without that attachment marker, and sessions that only quote the marker in ordinary content.
+The extension SHALL remove already-indexed sessions that have no recorded session-file row and contain a user message referencing an attachment file whose name matches `omp-hermes-prompt-%prompt.md`, deleting both messages and session rows and returning the number of sessions removed; it SHALL keep file-backed sessions, file-less sessions without that attachment marker, and sessions that only quote the marker in ordinary content.
 
 #### Scenario: Review prompt session removed
-- **WHEN** a file-less session contains a user message with `<file name="/tmp/pi-hermes-prompt-abc123/prompt.md">`
+- **WHEN** a file-less session contains a user message with `<file name="/tmp/omp-hermes-prompt-abc123/prompt.md">`
 - **THEN** cleanup removes that session and its messages
 
 #### Scenario: Cross-platform temp paths matched
@@ -179,7 +179,7 @@ The extension SHALL remove already-indexed sessions that have no recorded sessio
 - **THEN** cleanup still removes the session
 
 #### Scenario: Non-child sessions kept
-- **WHEN** a session has file metadata, or lacks the marker, or merely quotes `pi-hermes-prompt-` in source text
+- **WHEN** a session has file metadata, or lacks the marker, or merely quotes `omp-hermes-prompt-` in source text
 - **THEN** cleanup removes nothing
 
 ### Requirement: Live indexing scheduling
@@ -399,7 +399,7 @@ The extension SHALL compute a retention cutoff as now minus retention days when 
 - **THEN** the file is skipped and the session count stays zero
 
 ### Requirement: Sessions directory resolution
-The extension SHALL resolve the startup backfill sessions directory as `<agent root>/sessions`, where the agent root is `PI_CODING_AGENT_DIR` if set or `~/.pi/agent`, without honoring `PI_CODING_AGENT_SESSION_DIR`; the `/memory-index-sessions` command SHALL resolve its sessions directory once at module load from `PI_CODING_AGENT_SESSION_DIR` when set, otherwise `<agent root>/sessions`.
+The extension SHALL resolve the startup backfill sessions directory as `<agent root>/sessions`, where the agent root is `PI_CODING_AGENT_DIR` if set or `~/.omp/agent`, without honoring `PI_CODING_AGENT_SESSION_DIR`; the `/memory-index-sessions` command SHALL resolve its sessions directory once at module load from `PI_CODING_AGENT_SESSION_DIR` when set, otherwise `<agent root>/sessions`.
 
 #### Scenario: Backfill ignores the session directory override
 - **WHEN** `PI_CODING_AGENT_SESSION_DIR` is set
@@ -410,7 +410,7 @@ The extension SHALL resolve the startup backfill sessions directory as `<agent r
 - **THEN** `/memory-index-sessions` scans that directory
 
 ### Requirement: Manual index sessions registration and preflight
-The extension SHALL register command `/memory-index-sessions` with description `Import past Pi sessions into the search database`; its handler SHALL scan the resolved sessions directory, report session-file and non-session-skip counts across projects, open the session database at `<agent root>/pi-hermes-memory` with configured `userMessageCustomTypes` (independent of any configured memory directory), and import all sessions honoring `sessionRetentionDays` and `sessionIndexExclude`.
+The extension SHALL register command `/memory-index-sessions` with description `Import past OMP sessions into the search database`; its handler SHALL scan the resolved sessions directory, report session-file and non-session-skip counts across projects, open the session database at `<agent root>/omp-hermes-memory` with configured `userMessageCustomTypes` (independent of any configured memory directory), and import all sessions honoring `sessionRetentionDays` and `sessionIndexExclude`.
 
 #### Scenario: Command registration
 - **WHEN** the extension registers commands

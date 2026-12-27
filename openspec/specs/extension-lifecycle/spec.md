@@ -121,11 +121,11 @@ When `skillsEnabled` is `false`, the extension SHALL not register `skill_manage`
 - **THEN** `skill_manage` is absent, `resources_discover` produces no contribution, no skill directories are created, the injected policy has no skill guidance, and the memory tools still work
 
 ### Requirement: Storage root resolution
-`<AGENT_ROOT>` SHALL be `PI_CODING_AGENT_DIR` when set, otherwise `~/.pi/agent`. Global storage SHALL be `<AGENT_ROOT>/pi-hermes-memory` when `memoryDir` is unset or resolves to legacy `<AGENT_ROOT>/memory`, and a custom `memoryDir` SHALL be used directly without waiting for legacy migration. Project storage SHALL be `<AGENT_ROOT>/<projectsMemoryDir>/<project>` with default `projects-memory`.
+`<AGENT_ROOT>` SHALL be `PI_CODING_AGENT_DIR` when set, otherwise `~/.omp/agent`. Global storage SHALL be `<AGENT_ROOT>/omp-hermes-memory` when `memoryDir` is unset or resolves to legacy `<AGENT_ROOT>/memory`, and a custom `memoryDir` SHALL be used directly without waiting for legacy migration. Project storage SHALL be `<AGENT_ROOT>/<projectsMemoryDir>/<project>` with default `projects-memory`.
 
 #### Scenario: Legacy or unset root maps to the default storage
 - **WHEN** `memoryDir` is unset or set to `<AGENT_ROOT>/memory`
-- **THEN** global memory, standing instructions, skills, and `sessions.db` use `<AGENT_ROOT>/pi-hermes-memory` and legacy migration paths are enabled
+- **THEN** global memory, standing instructions, skills, and `sessions.db` use `<AGENT_ROOT>/omp-hermes-memory` and legacy migration paths are enabled
 
 #### Scenario: Custom root works immediately
 - **WHEN** `memoryDir` is set to a custom directory
@@ -309,7 +309,7 @@ The extension SHALL treat native `user` messages as user input and `custom` mess
 - **THEN** each change marks reindexing needed, the indexed searchable text follows the current type list, and default projection is unchanged
 
 ### Requirement: Lifecycle timing diagnostics
-When `PI_TIMING` equals `1` (or timing is explicitly enabled), the extension SHALL log each measured lifecycle operation to stderr as `[pi-hermes-memory timing] <label>: <duration>ms` with a non-negative rounded millisecond duration; when disabled it SHALL be silent and not read the clock. Timing SHALL preserve results and errors, and logging failures SHALL not affect behavior.
+When `PI_TIMING` equals `1` (or timing is explicitly enabled), the extension SHALL log each measured lifecycle operation to stderr as `[omp-hermes-memory timing] <label>: <duration>ms` with a non-negative rounded millisecond duration; when disabled it SHALL be silent and not read the clock. Timing SHALL preserve results and errors, and logging failures SHALL not affect behavior.
 
 #### Scenario: Disabled timing avoids the clock
 - **WHEN** a measured operation runs with timing disabled
@@ -317,7 +317,7 @@ When `PI_TIMING` equals `1` (or timing is explicitly enabled), the extension SHA
 
 #### Scenario: Enabled timing logs labeled durations
 - **WHEN** `PI_TIMING=1` and sync and async lifecycle operations run
-- **THEN** each logs `[pi-hermes-memory timing] <label>: <duration>ms` with the expected label
+- **THEN** each logs `[omp-hermes-memory timing] <label>: <duration>ms` with the expected label
 
 #### Scenario: Lifecycle timing labels identify phases
 - **WHEN** measured startup, shutdown, and flush operations run
@@ -328,11 +328,11 @@ When `PI_TIMING` equals `1` (or timing is explicitly enabled), the extension SHA
 - **THEN** the same error propagates after its duration line is recorded
 
 ### Requirement: Memory maintenance child invocations
-When a memory maintenance child process is spawned, it SHALL run without a session and without loading other extensions, SHALL be limited to the write tools `memory_add`, `memory_replace`, and `memory_remove`, SHALL exclude `mcp__*` tools, and SHALL forward `llmThinkingOverride` including `max` as `--thinking max`; direct in-process completions SHALL forward the same `max` value as their reasoning option.
+When a memory maintenance child process is spawned, it SHALL run without a session and without loading other extensions, SHALL be limited by `--tools` to the write tools `memory_add`, `memory_replace`, and `memory_remove`, and SHALL forward `llmThinkingOverride` including `max` as `--thinking max`; direct in-process completions SHALL forward the same `max` value as their reasoning option.
 
 #### Scenario: Max thinking override is forwarded
 - **WHEN** `llmThinkingOverride` is `max` and maintenance runs through a direct completion or a spawned child
-- **THEN** the direct completion receives reasoning `max`, and the child arguments include `--thinking max` with the write-tool allowlist and `--exclude-tools mcp__*`
+- **THEN** the direct completion receives reasoning `max`, and the child arguments include `--thinking max` with the write-tool allowlist
 
 ### Requirement: Session-owned background work and locks
 The extension SHALL cancel outstanding overflow sweeps on shutdown and release idle lock database handles when the last session using them ends. Shutdown SHALL preserve other sessions' active leases.

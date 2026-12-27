@@ -6,11 +6,11 @@ Migrates legacy extension storage roots, SQLite session databases, and legacy pr
 ## Requirements
 
 ### Requirement: Extension root migration trigger and no-op boundaries
-The extension SHALL migrate the legacy extension storage root `<agentRoot>/memory` into `<agentRoot>/pi-hermes-memory` at startup (or at first memory initialization when lazy initialization is active) whenever `memoryDir` is unset or points to the legacy root. A custom `memoryDir` other than the legacy root SHALL disable legacy-root migration. Migration SHALL be a no-op returning zero counts when the legacy and target roots resolve to the same directory or the legacy root does not exist.
+The extension SHALL migrate the legacy extension storage root `<agentRoot>/memory` into `<agentRoot>/omp-hermes-memory` at startup (or at first memory initialization when lazy initialization is active) whenever `memoryDir` is unset or points to the legacy root. A custom `memoryDir` other than the legacy root SHALL disable legacy-root migration. Migration SHALL be a no-op returning zero counts when the legacy and target roots resolve to the same directory or the legacy root does not exist.
 
 #### Scenario: Legacy root migrates to default root
 - **WHEN** `<agentRoot>/memory` exists and no custom `memoryDir` is configured
-- **THEN** its contents are migrated into `<agentRoot>/pi-hermes-memory`
+- **THEN** its contents are migrated into `<agentRoot>/omp-hermes-memory`
 
 #### Scenario: Custom memory directory disables migration
 - **WHEN** `memoryDir` is configured to a directory other than `<agentRoot>/memory`
@@ -148,7 +148,7 @@ The extension SHALL run legacy project memory migration at extension startup whe
 - **THEN** legacy project memory migration is deferred until the first memory initialization
 
 ### Requirement: Legacy project memory directory migration
-The extension SHALL scan top-level directories under the agent root for legacy project memory folders and copy or merge each into `<agentRoot>/<projectsMemoryDir>/<name>/MEMORY.md` without modifying legacy files. Destination files SHALL contain trimmed, non-empty entries joined by the `\n§\n` delimiter. It SHALL skip directories named `memory`, `pi-hermes-memory`, `skills`, or the configured projects directory, dot-prefixed names, and directories without `MEMORY.md`.
+The extension SHALL scan top-level directories under the agent root for legacy project memory folders and copy or merge each into `<agentRoot>/<projectsMemoryDir>/<name>/MEMORY.md` without modifying legacy files. Destination files SHALL contain trimmed, non-empty entries joined by the `\n§\n` delimiter. It SHALL skip directories named `memory`, `pi-hermes-memory`, `omp-hermes-memory`, `skills`, or the configured projects directory, dot-prefixed names, and directories without `MEMORY.md`.
 
 #### Scenario: Legacy project memory is copied
 - **WHEN** `<agentRoot>/project-a/MEMORY.md` exists and the new project file does not
@@ -212,18 +212,18 @@ Each critical `sessions.db` failure SHALL include `code`, `retryable`, `name`, `
 - **THEN** the startup call rejects with `sessions.db migration failed: ` plus the failure message and the typed failure, does not run synchronization or the success callback, and leaves the migration retryable or manual per its `retryable` flag
 
 ### Requirement: Atomic resumable legacy file moves
-Cross-filesystem legacy file moves SHALL copy into a temporary entry beside the destination and publish the destination without overwriting an existing entry; a failed or interrupted copy SHALL leave no partial destination and keep the source. Retrying SHALL finish remaining moves, keep existing destinations, and remove only `.pi-hermes-migration-` temporary entries whose owning process is no longer alive.
+Cross-filesystem legacy file moves SHALL copy into a temporary entry beside the destination and publish the destination without overwriting an existing entry; a failed or interrupted copy SHALL leave no partial destination and keep the source. Retrying SHALL finish remaining moves, keep existing destinations, and remove only `.omp-hermes-migration-` temporary entries whose owning process is no longer alive.
 
 #### Scenario: Interrupted cross-filesystem copy leaves the source intact
 - **WHEN** a cross-filesystem copy writes part of its temporary entry and then fails
 - **THEN** the destination path is absent, the temporary entry is removed, the legacy source remains unchanged, and a warning records the failure
 
 #### Scenario: Retry cleans an abandoned temporary and finishes remaining files
-- **WHEN** a move is interrupted after one file and a `.pi-hermes-migration-` temporary entry from a dead process is present in a target directory
+- **WHEN** a move is interrupted after one file and a `.omp-hermes-migration-` temporary entry from a dead process is present in a target directory
 - **THEN** the next migration removes the abandoned temporary, moves the remaining files, leaves pre-existing destination files unchanged, and reports no temporary entry
 
 #### Scenario: Active other-session temporary is preserved
-- **WHEN** another live process has a `.pi-hermes-migration-` temporary entry in a target directory
+- **WHEN** another live process has a `.omp-hermes-migration-` temporary entry in a target directory
 - **THEN** migration leaves that temporary untouched and moves only its own entries
 
 #### Scenario: Unsupported hard links preserve the source
@@ -284,18 +284,18 @@ Rollback restoration SHALL use a bounded cleanup budget and SHALL preserve the r
 - **THEN** the migration starts no further restore, returns a retryable `rollback-incomplete` failure, preserves remaining retirement files and the pending marker, and a later attempt completes recovery
 
 ### Requirement: Atomic retryable legacy project memory writes
-Legacy project memory migration SHALL write destination files through a temporary entry in the target directory and atomic rename, removing temporaries on failure or interruption. A failed project SHALL leave legacy files and destination bytes unchanged, record a typed retryable failure with project name and paths, and succeed on retry without duplicates; merged file mode SHALL be preserved and only `.pi-hermes-migration-` temporaries with a dead owning process SHALL be removed.
+Legacy project memory migration SHALL write destination files through a temporary entry in the target directory and atomic rename, removing temporaries on failure or interruption. A failed project SHALL leave legacy files and destination bytes unchanged, record a typed retryable failure with project name and paths, and succeed on retry without duplicates; merged file mode SHALL be preserved and only `.omp-hermes-migration-` temporaries with a dead owning process SHALL be removed.
 
 #### Scenario: Failed project write preserves the destination and retries
 - **WHEN** writing or renaming a merged project memory file fails after the temporary file is created
 - **THEN** existing destination bytes and the legacy file are unchanged, the temporary file is removed, the result contains a retryable failure naming the project, and a retry merges the legacy-only entries once
 
 #### Scenario: Abandoned project temporary is removed on retry
-- **WHEN** a project directory contains a `.pi-hermes-migration-` temporary owned by a dead process and the destination already holds all legacy entries
+- **WHEN** a project directory contains a `.omp-hermes-migration-` temporary owned by a dead process and the destination already holds all legacy entries
 - **THEN** migration removes the temporary, counts the project as skipped, and leaves the destination bytes unchanged
 
 #### Scenario: Active project temporary is preserved
-- **WHEN** a project directory contains a `.pi-hermes-migration-` temporary owned by a live process
+- **WHEN** a project directory contains a `.omp-hermes-migration-` temporary owned by a live process
 - **THEN** migration leaves that temporary untouched and still writes its destination atomically
 
 #### Scenario: One failed project does not block other projects
