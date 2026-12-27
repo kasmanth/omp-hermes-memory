@@ -1,6 +1,6 @@
 {
   "name": "omp-hermes-memory",
-  "version": "0.14.3",
+  "version": "0.14.2-omp",
   "description": "🧠 Persistent memory + 🔍 session search + 🛡️ secret scanning for Oh My Pi. Token-aware policy-only memory by default, SQLite FTS5 search, auto-consolidation, procedural skills. Ported from Hermes agent.",
   "type": "module",
   "main": "src/index.ts",
@@ -18,7 +18,7 @@
     "LICENSE"
   ],
   "omp": {
-    "version": "0.14.3",
+    "version": "0.14.2-omp",
     "description": "Persistent memory, session search, and skills for Oh My Pi.",
     "extensions": [
       "./src/index.ts"
