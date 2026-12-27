@@ -46,6 +46,17 @@ describe("checkScopeViolation", () => {
     assert.equal(r.violated, true);
   });
 
+  it("flags a hyphenated repo reference", () => {
+    const r = checkScopeViolation("Saved in kasmanth/omp-hermes-memory");
+    assert.equal(r.violated, true);
+    if (r.violated) assert.ok(r.detectedSignals.includes("repo reference"));
+  });
+
+  it("does not flag generic lowercase slash pairs", () => {
+    assert.equal(checkScopeViolation("Prefers tabs/spaces indentation").violated, false);
+    assert.equal(checkScopeViolation("Uses read/write access on the shared volume").violated, false);
+  });
+
   // ── Should flag project-specific content (Chinese) ────────────────
 
   it("flags Chinese project self-reference (本项目)", () => {

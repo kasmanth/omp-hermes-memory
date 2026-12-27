@@ -31,7 +31,7 @@ const STRONG_PROJECT_SIGNALS: ReadonlyArray<{ name: string; pattern: RegExp }> =
   { name: "code identifier", pattern: /\b(?:function|class|def|const|let|var|import|export|interface|type|enum)\s+\w+/ },
   { name: "module specifier", pattern: /(?:\.\.?\/[\w./-]+)|(?:@[a-z][\w-]*\/[a-z][\w-]*)/ },
   { name: "project self-reference", pattern: /(?:\b(?:this repo|this project|the repo|the project|our repo)\b)|(?:这个|本|当前|该)(?:仓库|项目)|(?:仓库|项目)(?:里的|中的)/ },
-  { name: "repo reference", pattern: /\b[a-z][\w-]*\/[a-z][\w-]*\b/i },
+  { name: "repo reference", pattern: /\b(?:[a-z][\w-]*[-_\d][\w-]*\/[a-z][\w-]*|[a-z][\w-]*\/[a-z][\w-]*[-_\d][\w-]*)\b/i },
   { name: "version number", pattern: /\bv?\d+\.\d+\.\d+(?:-[\w.]+)?\b/ },
   { name: "project self-reference", pattern: /\b(?:this repo|this project|the repo|the project|our repo)\b/i },
   { name: "config artifact", pattern: /\b(?:package\.json|tsconfig\.json|wrangler\.(?:toml|jsonc?)|Cargo\.toml|go\.mod|pom\.xml|build\.gradle|docker-compose|Dockerfile|\.env|Makefile|pyproject\.toml)\b/ },
