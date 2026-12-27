@@ -153,25 +153,24 @@ export function withMemoryInitialization(
   pi: ExtensionAPI,
   initialization: Pick<MemoryInitializer, "run">,
 ): ExtensionAPI {
-  return {
-    ...pi,
-    registerTool(tool) {
-      pi.registerTool({
-        ...tool,
-        async execute(id, params, signal, onUpdate, ctx) {
-          return measureStorageTool(tool.name, () =>
-            initialization.run(ctx, () => tool.execute(id, params, signal, onUpdate, ctx), signal),
-          );
-        },
-      });
-    },
-    registerCommand(name, options) {
-      pi.registerCommand(name, {
-        ...options,
-        async handler(args, ctx) {
-          return initialization.run(ctx, () => options.handler(args, ctx));
-        },
-      });
-    },
+  const wrapped = Object.create(pi) as ExtensionAPI;
+  wrapped.registerTool = (tool) => {
+    pi.registerTool({
+      ...tool,
+      async execute(id, params, signal, onUpdate, ctx) {
+        return measureStorageTool(tool.name, () =>
+          initialization.run(ctx, () => tool.execute(id, params, signal, onUpdate, ctx), signal),
+        );
+      },
+    });
   };
+  wrapped.registerCommand = (name, options) => {
+    pi.registerCommand(name, {
+      ...options,
+      async handler(args, ctx) {
+        return initialization.run(ctx, () => options.handler(args, ctx));
+      },
+    });
+  };
+  return wrapped;
 }

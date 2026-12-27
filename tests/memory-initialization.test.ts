@@ -179,4 +179,19 @@ describe("guarded memory entry points", () => {
     preparation.resolve();
     await closing;
   });
+
+  it("keeps non-enumerable host methods such as sendUserMessage", async () => {
+    const sent: string[] = [];
+    const pi = {
+      registerTool: () => {},
+      registerCommand: () => {},
+    };
+    Object.defineProperty(pi, "sendUserMessage", {
+      value: async (text: string) => { sent.push(text); },
+      enumerable: false,
+    });
+    const wrapped = withMemoryInitialization(pi as any, createMemoryInitializer(async () => {}));
+    await wrapped.sendUserMessage("hello");
+    assert.deepEqual(sent, ["hello"]);
+  });
 });
