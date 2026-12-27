@@ -6,7 +6,7 @@
 
 **Persistent memory, session search and reusable skills for Oh My Pi**
 
-Forked from [chandra447/pi-hermes-memory](https://github.com/chandra447/pi-hermes-memory) and synced with upstream **v0.14.2**.
+Forked from [troyliu0105/omp-hermes-memory](https://github.com/troyliu0105/omp-hermes-memory), which ports [chandra447/pi-hermes-memory](https://github.com/chandra447/pi-hermes-memory) to OMP. This fork is synced with upstream **v0.14.2**.
 
 </div>
 
