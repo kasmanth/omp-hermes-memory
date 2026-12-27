@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import { DatabaseManager } from '../../src/store/db.js';
 import { addMemory, getMemoryUsageSignals } from '../../src/store/sqlite-memory-store.js';
 import { normalizeMemoryLookupText } from '../../src/store/memory-lookup.js';
+import { validateToolArguments } from '@oh-my-pi/pi-ai/utils/validation';
 import { registerMemorySearchTool } from '../../src/tools/memory-search-tool.js';
 
 let ROOT_DIR = '';
@@ -21,6 +22,31 @@ function makeDbManager(): DatabaseManager {
 }
 
 describe('registerMemorySearchTool', () => {
+  it('accepts a query string array through the OMP validator and joins the terms', async () => {
+    const dbManager = makeDbManager();
+    addMemory(dbManager, "user's name is Naruto", 'user');
+
+    let captured: any;
+    registerMemorySearchTool({ registerTool: (def: any) => { captured = def; } } as any, dbManager);
+
+    const validated = validateToolArguments(
+      { name: 'memory_search', description: 'test', parameters: captured.parameters },
+      {
+        type: 'toolCall',
+        id: 'tc-1',
+        name: 'memory_search',
+        arguments: { query: ['name', 'Naruto'], target: 'user' },
+      } as any,
+    );
+    const result = await captured.execute('tc-1', validated);
+
+    assert.strictEqual(result.details.success, true);
+    assert.strictEqual(result.details.count, 1);
+    assert.match(result.content[0].text, /Naruto/);
+
+    dbManager.close();
+  });
+
   it('returns a broader natural-language match when strict term matching misses', async () => {
     const dbManager = makeDbManager();
     addMemory(dbManager, "user's name is Naruto", 'user');
