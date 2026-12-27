@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Background review and consolidation direct completion now import the bundled `@oh-my-pi/pi-ai` package root. OMP's legacy-pi shim does not remap the `/stream` subpath, so the direct transport failed with `Cannot find package '@oh-my-pi/pi-wire'` and every review fell back to a child subprocess.
+
 ## [0.14.2] - 2026-12-21
 
 ### Changed
