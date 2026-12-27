@@ -12,7 +12,9 @@
     "!src/**/.nfs*",
     "scripts/ensure-dev.mjs",
     "docs/images",
+    "docs/rfcs/0001-effect.md",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "omp": {
