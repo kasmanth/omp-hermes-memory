@@ -16,7 +16,10 @@ OMP defaults: agent root `~/.omp/agent`, memory root `~/.omp/agent/omp-hermes-me
 
 ## Quick start
 
+Install from npm after publish, or directly from GitHub:
+
 ```bash
+omp plugin install omp-hermes-memory
 omp plugin install github:kasmanth/omp-hermes-memory
 ```
 
