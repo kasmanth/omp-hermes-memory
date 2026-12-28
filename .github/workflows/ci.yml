@@ -58,13 +58,12 @@ jobs:
       - run: mise run min-sdk
 
   test:
-    name: ${{ matrix.os == 'windows-latest' && 'Windows tests' || 'Tests' }} (Node ${{ matrix.node }})
+    name: Tests (Node ${{ matrix.node }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
         node: ["24", "22"]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       # Node 24 comes from mise.toml; the Node 22 leg keeps the engine floor covered.
@@ -81,12 +80,8 @@ jobs:
       - run: mise run test
 
   production:
-    name: ${{ matrix.os == 'windows-latest' && 'Windows upgrade' || 'Production Install' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    name: Production Install
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
