@@ -219,7 +219,11 @@ export function buildDirectReviewCompletionOptions(
   if (sessionId && isOpenCodeModel(model) && (model.provider === "opencode" || model.provider === "opencode-go")) {
     options.sessionId = configuredSessionHeader(auth.headers) ?? sessionId;
   }
-  if (model.reasoning && thinking && thinking !== "off") {
+  if (model.reasoning && thinking === "off") {
+    // Explicit off must reach the provider; omitted reasoning lets reasoning
+    // models keep their server-side thinking default and burn the output budget.
+    options.disableReasoning = true;
+  } else if (model.reasoning && thinking) {
     options.reasoning = thinking as SimpleStreamOptions["reasoning"];
   }
   return options;

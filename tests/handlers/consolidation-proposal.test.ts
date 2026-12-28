@@ -123,6 +123,18 @@ describe("buildConsolidationProposalPrompt", () => {
     assert.match(result.prompt, /\{"operations":\[\{"action":"replace"/);
   });
 
+  it("tells the model to copy entries without the memory-context wrapper", () => {
+    const result = buildConsolidationProposalPrompt({
+      target: "memory",
+      toolTarget: "memory",
+      entries: ["first fact"],
+      scoped: false,
+    });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.match(result.prompt, /never include the <memory-context> wrapper/);
+  });
+
   it("adds the scope guard only for a slice of a larger store", () => {
     const scoped = buildConsolidationProposalPrompt({
       target: "memory",
