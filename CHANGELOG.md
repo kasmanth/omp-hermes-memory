@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.2-omp.2] - 2026-12-28
+
 ### Fixed
 - Direct completions now pass `disableReasoning: true` when thinking is `off`, so reasoning-capable models stop burning the output budget on hidden thinking (which truncated consolidation proposals into invalid JSON). Consolidation proposal prompts now tell the model to copy entries without the `memory-context` wrapper.
 
