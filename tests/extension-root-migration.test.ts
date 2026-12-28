@@ -235,7 +235,8 @@ describe("migrateExtensionRoot", () => {
     const result = await migrateExtensionRoot(legacy, target, {
       retireDatabaseFile: async (source, destination) => {
         if (!writeLanded) {
-          const racer = openSqliteDatabase(source);
+          // Fail fast when a POSIX write lock refuses the race instead of waiting out the 5s busy timeout.
+          const racer = openSqliteDatabase(source, { timeout: 0 });
           try {
             racer.prepare("INSERT INTO memories VALUES (?)").run("raced migration");
             writeLanded = true;
