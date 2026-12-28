@@ -83,6 +83,35 @@ describe("buildDirectReviewCompletionOptions", () => {
     assert.strictEqual(off.reasoning, undefined);
     assert.strictEqual(nonReasoning.reasoning, undefined);
   });
+
+  it("disables reasoning when thinking is off on a reasoning model", () => {
+    const signal = new AbortController().signal;
+    const off = buildDirectReviewCompletionOptions(
+      mockModel(true),
+      { apiKey: "sk-test" },
+      "off",
+      signal,
+      undefined,
+    );
+    const unset = buildDirectReviewCompletionOptions(
+      mockModel(true),
+      { apiKey: "sk-test" },
+      undefined,
+      signal,
+      undefined,
+    );
+    const nonReasoning = buildDirectReviewCompletionOptions(
+      mockModel(false),
+      { apiKey: "sk-test" },
+      "off",
+      signal,
+      undefined,
+    );
+
+    assert.strictEqual(off.disableReasoning, true);
+    assert.strictEqual(unset.disableReasoning, undefined);
+    assert.strictEqual(nonReasoning.disableReasoning, undefined);
+  });
 });
 
 describe("provider auth resolution", () => {
