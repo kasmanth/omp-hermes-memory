@@ -126,7 +126,10 @@ jobs:
           esac
 
           # npm publishes a prerelease to latest unless told otherwise.
+          # OMP fork versions (`<upstream>-omp.<n>`) are the fork's real releases and ship under latest.
           case "$version" in
+            *-omp.[0-9]*)
+              ;;
             *-*)
               if [ "$DIST_TAG" = "latest" ]; then
                 echo "::error::$version is a prerelease. Pass a non-latest dist-tag (for example: next)."
@@ -138,12 +141,12 @@ jobs:
           # Already on npm is not a failure: it means this is a re-run or a second
           # dispatch for the same version. Skip publishing and carry on, so the rest of the
           # pipeline — notably a missing GitHub Release — still gets completed.
-          if npm view "pi-hermes-memory@$version" version >/dev/null 2>&1; then
+          if npm view "omp-hermes-memory@$version" version >/dev/null 2>&1; then
             echo "already-published=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::pi-hermes-memory@$version is already on npm — skipping the publish step. The GitHub Release is still reconciled."
+            echo "::warning::omp-hermes-memory@$version is already on npm — skipping the publish step. The GitHub Release is still reconciled."
           else
             echo "already-published=false" >> "$GITHUB_OUTPUT"
-            echo "npm has no pi-hermes-memory@$version yet."
+            echo "npm has no omp-hermes-memory@$version yet."
           fi
 
       - run: mise run install

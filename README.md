@@ -33,6 +33,8 @@ Then, inside Oh My Pi:
 
 Ask the agent to remember something, start a new session and ask for it back. Requires OMP 19.8.14 or newer. The upstream [documentation](https://chandra447.github.io/pi-hermes-memory/) applies with OMP paths and the `omp` CLI.
 
+Fork releases version as `<upstream>-omp.<n>` (for example `0.14.2-omp.1`). The base version always matches the synced upstream release; increment `<n>` for each fork change.
+
 ## OMP fork additions
 
 This fork keeps a few OMP-specific behaviors on top of upstream:

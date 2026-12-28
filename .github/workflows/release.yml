@@ -71,19 +71,30 @@ jobs:
             version="${INPUT_VERSION#v}"
           else
             case "$current" in
+              *-omp.[0-9]*)
+                if [ "$INPUT_BUMP" != "patch" ]; then
+                  echo "::error::Current version $current is an OMP fork version. Pass an explicit version instead of a $INPUT_BUMP bump."
+                  exit 1
+                fi
+                base="${current%-omp.*}"
+                suffix="${current##*-omp.}"
+                version="$base-omp.$((suffix + 1))"
+                ;;
               *-*)
                 echo "::error::Current version $current is a prerelease. Pass an explicit version instead of a $INPUT_BUMP bump."
                 exit 1
                 ;;
-            esac
-            IFS=. read -r major minor patch <<< "$current"
-            case "$INPUT_BUMP" in
-              major) version="$((major + 1)).0.0" ;;
-              minor) version="$major.$((minor + 1)).0" ;;
-              patch) version="$major.$minor.$((patch + 1))" ;;
               *)
-                echo "::error::Unknown bump \"$INPUT_BUMP\"."
-                exit 1
+                IFS=. read -r major minor patch <<< "$current"
+                case "$INPUT_BUMP" in
+                  major) version="$((major + 1)).0.0" ;;
+                  minor) version="$major.$((minor + 1)).0" ;;
+                  patch) version="$major.$minor.$((patch + 1))" ;;
+                  *)
+                    echo "::error::Unknown bump \"$INPUT_BUMP\"."
+                    exit 1
+                    ;;
+                esac
                 ;;
             esac
           fi
@@ -101,11 +112,13 @@ jobs:
             echo "::error::Tag v$version already exists."
             exit 1
           fi
-          if npm view "pi-hermes-memory@$version" version >/dev/null 2>&1; then
-            echo "::error::pi-hermes-memory@$version is already on npm."
+          if npm view "omp-hermes-memory@$version" version >/dev/null 2>&1; then
+            echo "::error::omp-hermes-memory@$version is already on npm."
             exit 1
           fi
           case "$version" in
+            *-omp.[0-9]*)
+              ;;
             *-*)
               if [ "$DIST_TAG" = "latest" ]; then
                 echo "::error::$version is a prerelease. Pass a non-latest dist-tag (for example: next)."
