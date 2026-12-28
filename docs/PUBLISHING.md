@@ -146,7 +146,7 @@ If the repo later moves into a GitHub organization and CI wall-clock becomes a r
 ## Verifying a release
 
 ```bash
-npm view pi-hermes-memory version dist-tags
+npm view omp-hermes-memory version dist-tags
 npm audit signatures           # verifies registry + provenance attestations
 gh release view v0.9.11
 pi install npm:pi-hermes-memory

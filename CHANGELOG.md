@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Fork releases use `<upstream>-omp.<n>` versions (for example `0.14.2-omp.1`) so the base stays aligned with upstream. Patch bumps increment `<n>`; syncing a new upstream release starts at `<upstream>-omp.1`.
+
 ### Fixed
 - Background review and consolidation direct completion now import the bundled `@oh-my-pi/pi-ai` package root. OMP's legacy-pi shim does not remap the `/stream` subpath, so the direct transport failed with `Cannot find package '@oh-my-pi/pi-wire'` and every review fell back to a child subprocess.
 
