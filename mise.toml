@@ -1,6 +1,7 @@
 # `mise run <task>` matches what CI runs; plain npm commands still work.
 [tools]
 node = "24"
+bun = "1"
 
 [tasks.install]
 description = "Install extension dependencies"
