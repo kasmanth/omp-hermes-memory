@@ -142,7 +142,9 @@ process.on("SIGHUP", interrupt);
 
 function runTestFile(file, env) {
   const { promise, resolve } = Promise.withResolvers();
-  const child = spawn(BUN_BIN, ["test", file], {
+  // Bun's 5s per-test default is shorter than some spawned-subprocess tests.
+  const timeoutArgs = TIMEOUT_MS > 0 ? ["--timeout", String(TIMEOUT_MS)] : [];
+  const child = spawn(BUN_BIN, ["test", ...timeoutArgs, file], {
     cwd: root,
     env,
     stdio: "inherit",
