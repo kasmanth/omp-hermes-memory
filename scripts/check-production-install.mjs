@@ -64,8 +64,9 @@ try {
   };
   const upgrade = process.argv.includes("--upgrade");
   if (upgrade) {
-    // Seed from the latest published npm version of the fork.
-    installPackage("omp-hermes-memory@0.14.2");
+    // Seed from whatever version npm serves as latest, so unpublishing or new releases never break the rehearsal.
+    const seeded = npm(["view", "omp-hermes-memory", "version"], install).trim();
+    installPackage(`omp-hermes-memory@${seeded}`);
     runPhase("seed");
   }
   installPackage(join(root, packed.filename));
